@@ -78,7 +78,7 @@ Allow 3 GB of free space for a modified session. Modified sessions keep their ow
 
 Run `python3 -B -m unittest test_linux` on a private Linux display, `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
 
-The GTK menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Run the tool from a scratch directory and convert the generated PPM with `magick menu.ppm -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
+The GTK menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Pipe the binary PPM directly into ImageMagick from Command Prompt with `menu_art.exe | magick ppm:- -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
 
 ## Credits
 
