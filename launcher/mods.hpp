@@ -228,7 +228,21 @@ void play(const path &game, const List &list, int role, Run run, Report report) 
                 }
             }
         }
-        fs::remove_all(temp);
+        // Wine can retain an image mapping or a working directory handle
+        // briefly after the process signals exit. Profiles are committed above.
+        for (unsigned attempt = 0; ; ++attempt) {
+            std::error_code ec;
+            fs::remove_all(temp, ec);
+            if (!ec)
+                break;
+            const auto code = ec.value();
+            if (attempt == 10 || (code != ERROR_SHARING_VIOLATION && code != ERROR_ACCESS_DENIED &&
+                                  code != ERROR_DIR_NOT_EMPTY && code != ERROR_LOCK_VIOLATION &&
+                                  ec != std::errc::permission_denied && ec != std::errc::device_or_resource_busy &&
+                                  ec != std::errc::directory_not_empty))
+                throw fs::filesystem_error("remove mod session", temp, ec);
+            Sleep(50 * (attempt + 1));
+        }
     } catch (...) {
         if (!launched) {
             std::error_code ec;

@@ -119,6 +119,8 @@ void work(int action, path game, bool existing, bool upgrade, mods::List list,
     } catch (const wstring &e) {
         notify(-2, e);
     } catch (const fs::filesystem_error &e) {
+        if (!window)
+            std::fprintf(stderr, "Filesystem error %d: %s\n", e.code().value(), e.what());
         notify(-2, L"File error on " + e.path1().filename().wstring() +
                        L". Check permissions, free space and the game folder.");
     } catch (...) {
