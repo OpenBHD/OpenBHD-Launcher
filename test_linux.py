@@ -33,7 +33,9 @@ class Linux(TestCase):
                 self.assertEqual(window.mission, "TS11")
                 window.select(1)
                 self.assertEqual(len(window.rows.get_children()), 2)
-                window.toggle_mod()
+                checkbox = window.rows.get_row_at_index(0).get_child().get_children()[0]
+                self.assertTrue(checkbox.get_active())
+                checkbox.clicked()
                 self.assertFalse(ui.retail_mods.catalog(root)[0].enabled)
                 with patch.object(ui, 'Thread'):
                     window.select(2)

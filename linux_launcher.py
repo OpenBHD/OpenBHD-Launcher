@@ -124,12 +124,19 @@ class Launcher(Gtk.ApplicationWindow):
             (ctx.add_class if page == n else ctx.remove_class)("selected")
         self.refresh()
 
-    def add_row(self, key, title, detail):
+    def add_row(self, key, title, detail, enabled=None):
         row = Gtk.ListBoxRow()
         row.key = key
         line = Gtk.Box()
         name = label(title)
-        name.set_size_request(372, 34)
+        if enabled is not None:
+            toggle = Gtk.CheckButton()
+            toggle.set_active(enabled)
+            toggle.set_size_request(32, 34)
+            toggle.get_accessible().set_name(title)
+            toggle.connect("clicked", self.check_mod, row)
+            line.pack_start(toggle, False, False, 0)
+        name.set_size_request(372 if enabled is None else 340, 34)
         name.set_ellipsize(panel.Pango.EllipsizeMode.END)
         name.set_max_width_chars(36)
         line.pack_start(name, False, False, 0)
@@ -161,6 +168,10 @@ class Launcher(Gtk.ApplicationWindow):
             raise ValueError("Choose your game folder first.")
         return path
 
+    def check_mod(self, widget, row):
+        self.rows.select_row(row)
+        self.toggle_mod()
+
     def toggle_mod(self):
         row = self.rows.get_selected_row()
         if row:
@@ -168,10 +179,13 @@ class Launcher(Gtk.ApplicationWindow):
                 if 'retail' in self.children_running:
                     raise ValueError("Exit the retail session before changing mods.")
                 retail_mods.toggle(self.folder(), row.key)
-                self.refresh()
-                self.rows.select_row(self.rows.get_row_at_index(self.mod_names.index(row.key)))
             except (ValueError, OSError) as error:
+                self.refresh()
                 self.status.set_text(str(error))
+            else:
+                self.refresh()
+                if row.key in self.mod_names:
+                    self.rows.select_row(self.rows.get_row_at_index(self.mod_names.index(row.key)))
 
     def mod_directory(self):
         try:
@@ -201,11 +215,12 @@ class Launcher(Gtk.ApplicationWindow):
                        button("_INSTALL CO-OP", lambda: self.retail('install')),
                        button("_PLAY RETAIL", lambda: self.retail('play'))]
             self.status.set_text("Double-click a mod to toggle it. Retail games run through Wine.")
+            self.mod_names = []
             try:
                 mods = retail_mods.catalog(self.folder())
                 self.mod_names = [m.name for m in mods]
                 for m in mods:
-                    self.add_row(m.name, ("[X]   " if m.enabled else "[  ]   ") + m.name, m.status)
+                    self.add_row(m.name, m.name, m.status, m.enabled)
             except (OSError, ValueError) as error:
                 self.status.set_text(str(error))
         else:
