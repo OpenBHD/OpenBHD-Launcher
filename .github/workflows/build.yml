@@ -25,7 +25,9 @@ jobs:
       - name: Install MinGW and Wine
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y g++-mingw-w64-x86-64-posix wine wine64 xauth xvfb
+          sudo apt-get install --no-install-recommends -y g++-mingw-w64-x86-64-posix wine wine64 xauth xvfb python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 dbus-daemon
+      - name: Test GTK launcher on a private display
+        run: dbus-run-session -- xvfb-run -a /usr/bin/python3 -B -m unittest test_linux
       - name: Test launch requests
         run: python3 -B -m unittest test_launch
       - name: Build and run Win32 tests on an isolated display

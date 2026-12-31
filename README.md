@@ -2,11 +2,26 @@
 
 [![Build and test](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml/badge.svg)](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml)
 
-A Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* and [OpenBHD](https://github.com/OpenBHD/OpenBHD). Runs on Linux with Wine. You need an installed copy of the game.
+A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* and [OpenBHD](https://github.com/OpenBHD/OpenBHD). You need an installed copy of the game.
 
 ![Launcher with the optional Vulkan renderer](screenshots/launcher.webp)
 
-## Build
+## Native Linux
+
+Install GTK 3 and PyGObject. On Ubuntu, run
+
+```sh
+sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
+python3 launch.py
+```
+
+Select the game folder and choose a mission. Use **Play Classic** or **Play Enhanced** to start the native Linux client. **Host co-op** starts a two to four player session. To join, enter the host's LAN IPv4 address and click **Join LAN**. Use matching builds on a trusted network.
+
+GTK selects Wayland or X11 automatically. Set `GDK_BACKEND=wayland` or `GDK_BACKEND=x11` to override it. **Minimize** requests normal desktop minimization. **Hide to tray** becomes available when an AppIndicator host connects. Restore the window from the tray menu or run the launcher again. Settings live in `~/.config/openbhd/launcher.json`.
+
+Run `python3 install_desktop.py` to register this checkout in the applications menu. Repeat after moving it. Use `python3 install_desktop.py --remove` to unregister.
+
+## Build the Windows launcher
 
 On Ubuntu 24.04, run
 
@@ -25,7 +40,7 @@ BHD_DXVK="$PWD/../OpenBHD-Renderer/dist" CXX=x86_64-w64-mingw32-g++-posix sh bui
 
 ## Start
 
-On Windows, open the built `OpenBHD.exe`. Install Python 3 with the Python launcher to use the editor or server. On Linux, run `python3 launch.py` so Wine can open the native Python tools. Select the original `dfbhd.exe` with **Browse**.
+On Windows, open the built `OpenBHD.exe`. Install Python 3 with the Python launcher to use the editor or server. For retail mods on Linux, build the Windows launcher and run `python3 launch.py --wine`. Select the original `dfbhd.exe` with **Browse**.
 
 Keep the following checkouts next to each other. Each companion needs its own build and dependencies.
 
@@ -37,7 +52,7 @@ Keep the following checkouts next to each other. Each companion needs its own bu
 
 For other layouts, set `OPENBHD_ROOT` and `OPENBHD_SERVER` to the absolute paths of the respective checkouts. Windows users can set `OPENBHD_PY` to the full path of a trusted Python executable.
 
-**Play Classic** and **Play Enhanced** start the 64-bit client. On Linux, the wrapper prefers an executable `OpenBHD/dist/native/BHD64` for both play buttons and editor playtests. If that file is absent or lacks execute permission, it uses `BHD64.exe` with Wine. The launcher window and original retail game still use Wine.
+**Play Classic** and **Play Enhanced** start the 64-bit client. The optional Wine wrapper prefers an executable `OpenBHD/dist/native/BHD64` for both play buttons and editor playtests. If that file is absent or lacks execute permission, it uses `BHD64.exe` with Wine. The native Linux interface requires the Linux client for gameplay.
 
 **Mission Editor** opens the local editor. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
 
@@ -51,7 +66,7 @@ Allow 3 GB of free space for a modified session. Modified sessions keep their ow
 
 ## Tests
 
-Run `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
+Run `python3 -B -m unittest test_linux` on a private Linux display, `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
 
 ## Credits
 

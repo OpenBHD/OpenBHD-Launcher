@@ -1,0 +1,47 @@
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+import install_desktop
+import linux_launcher as ui
+
+
+class Linux(TestCase):
+    def test_window(self):
+        with TemporaryDirectory(prefix="OpenBHD Launch ") as tmp:
+            root = Path(tmp)
+            client = root/"dist/native/BHD64"
+            client.parent.mkdir(parents=True)
+            client.symlink_to(ui.sys.executable)
+            (root/"dfbhd.exe").touch()
+            app = ui.Gtk.Application()
+            app.register()
+            with patch.object(ui, "ENGINE", root), patch.object(ui, "CONFIG", root/"config.json"), \
+                    patch.dict(os.environ, XDG_DATA_HOME=tmp):
+                install_desktop.register()
+                self.assertTrue((root/"applications/openbhd.desktop").is_file())
+                install_desktop.register(True)
+                window = ui.Launcher(app, root)
+                window.restore()
+                window.iconify()
+                window.restore()
+                window.tray_changed(True)
+                window.hide_button.clicked()
+                self.assertFalse(window.get_visible())
+                window.tray_changed(False)
+                self.assertTrue(window.get_visible())
+                self.assertEqual(ui.command("enhanced", root, "BH01", 2, "")[1], "--enhanced")
+                self.assertEqual(ui.command("host", root, "BH01", 3, "")[-1], "3")
+                self.assertRaises(ValueError, ui.command, "join", root, "BH01", 2, "invalid")
+                self.assertIn(str(client), ui.command("editor", root, "BH01", 2, ""))
+                window.mute.set_active(True)
+                with patch("subprocess.Popen") as spawn:
+                    window.start("classic")
+                    self.assertEqual(spawn.call_args.args[0], [str(client), tmp, "BH01"])
+                    self.assertEqual(spawn.call_args.kwargs["env"]["BHD_MUTE"], "1")
+                    window.start("host")
+                    spawn.assert_called_once()
+                self.assertTrue(ui.CONFIG.is_file())
+                print(ui.Gdk.Display.get_default().get_name())
+                window.destroy()

@@ -1,4 +1,4 @@
-"""Start the Win32 launcher under Wine and dispatch local tools on Linux."""
+"""Start the Linux launcher or its optional Wine bridge."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
@@ -40,7 +40,7 @@ def dispatch(request, engine, server):
     raise ValueError("Invalid launcher request")
 
 
-def main():
+def wine_main():
     engine = Path(os.getenv("OPENBHD_ROOT", HERE.parent / "OpenBHD")).resolve()
     server = Path(os.getenv("OPENBHD_SERVER", HERE.parent / "OpenBHD-Server")).resolve()
     with TemporaryDirectory(prefix="openbhd-") as tmp:
@@ -72,4 +72,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if sys.argv[1:2] == ["--wine"]:
+        del sys.argv[1]
+        sys.exit(wine_main())
+    from linux_launcher import run
+    sys.exit(run())
