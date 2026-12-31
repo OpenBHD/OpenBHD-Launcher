@@ -5,6 +5,7 @@
 #include <commdlg.h>
 #include <shellapi.h>
 #include <thread>
+#include <cstdio>
 #include <memory>
 
 constexpr int Browse = 10, Install = 11, Host = 12, Join = 13, Viewer = 14, Location = 15, Quit = 16,
@@ -61,7 +62,7 @@ void notify(int value, const wstring &message) {
     if (!window) {
         if (value == -2) {
             failed = true;
-            MessageBoxW(nullptr, message.c_str(), L"OpenBHD", MB_OK | MB_ICONERROR);
+            std::fwprintf(stderr, L"OpenBHD: %ls\n", message.c_str());
         }
         return;
     }

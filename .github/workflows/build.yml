@@ -37,5 +37,11 @@ jobs:
           CXX: x86_64-w64-mingw32-g++-posix
           WINEDEBUG: -all
         run: |
-          xvfb-run -a sh build.sh --test
-          OPENBHD_WINE_TEST=1 xvfb-run -a python3 -B -m unittest test_retail_mods
+          export WINEPREFIX="$RUNNER_TEMP/wine"
+          export TMPDIR="$RUNNER_TEMP"
+          xvfb-run -a sh -ec '
+            wineboot --init
+            wineserver -w
+            sh build.sh --test
+            OPENBHD_WINE_TEST=1 python3 -B -m unittest -v test_retail_mods
+          '
