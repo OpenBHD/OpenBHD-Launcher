@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "crash.hpp"
 #include <sys/eventfd.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -206,6 +207,26 @@ void App::choose() {
 void App::act(string id) {
     dirty = true;
     try {
+        if (popup == "crash") {
+            if (id == "send") {
+                asyncJob([this] {
+                    bool sent = crash::send();
+                    return [this, sent] {
+                        message = sent ? "Crash report sent to Sentry."
+                                       : "Could not send the crash report. Review it next time.";
+                    };
+                });
+                message = "Sending crash report to Sentry...";
+            } else if (id == "discard") {
+                crash::discard();
+                message = "Crash report discarded.";
+            } else if (id != "later")
+                return;
+            popup.clear();
+            hits.clear();
+            focus = "list";
+            return;
+        }
         if (id == "exit")
             return quit();
         if (id == "min")

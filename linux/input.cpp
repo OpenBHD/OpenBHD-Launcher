@@ -50,7 +50,7 @@ void App::click(int x, int y) try {
         act(id);
         return;
     }
-    if (popup != "confirm")
+    if (popup != "confirm" && popup != "crash")
         popup.clear();
 } catch (const exception &e) {
     popup.clear();
@@ -64,11 +64,22 @@ void App::wheel(int steps) {
         firstDir = clamp(firstDir, max(0, dirRow - 9), dirRow);
     } else if (popup.empty())
         select(selected + steps);
-    else if (popup != "confirm")
+    else if (popup != "confirm" && popup != "crash")
         choice = clamp(choice + steps, 0, int(choices.size()) - 1);
 }
 void App::key(Key k, const string &text) try {
     dirty = true;
+    if (popup == "crash") {
+        if (k == Key::Escape)
+            act("later");
+        else if (k == Key::Tab || k == Key::Right)
+            focus = focus == "later" ? "discard" : focus == "discard" ? "send" : "later";
+        else if (k == Key::Left)
+            focus = focus == "later" ? "send" : focus == "send" ? "discard" : "later";
+        else if (k == Key::Enter || k == Key::Space)
+            act(focus);
+        return;
+    }
     if (k == Key::Escape) {
         if (!popup.empty())
             popup.clear();

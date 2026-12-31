@@ -490,7 +490,10 @@ int retail(const wstring &commandName, const path &game) {
     }
 }
 
+#include "../linux/crash.hpp"
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
+    crash::start();
+    crash::prompt();
     int argc = 0;
     auto args = CommandLineToArgvW(GetCommandLineW(), &argc);
     bool bridge = args && argc > 1 && wstring(args[1]) == L"--retail";

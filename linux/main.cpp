@@ -109,7 +109,10 @@ int App::run(bool smoke) {
     return 0;
 }
 } // namespace ob
+#include "crash.hpp"
 int main(int argc, char **argv) try {
+    crash::start();
+    if (argc == 2 && !std::strcmp(argv[1], "--crash-report")) return crash::review();
     using namespace ob;
     obhd::harden(obhd::Role::Launcher);
     setlocale(LC_CTYPE, "");

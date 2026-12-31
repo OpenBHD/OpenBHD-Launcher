@@ -26,13 +26,14 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install --no-install-recommends -y \
-            g++ g++-mingw-w64-x86-64-posix pkg-config libssl-dev libjson-c-dev libpng-dev \
+            g++ g++-mingw-w64-x86-64-posix pkg-config libssl-dev libjson-c-dev libcurl4-openssl-dev libpng-dev \
             libfreetype-dev libfontconfig-dev libsystemd-dev libx11-dev libwayland-dev \
             wayland-protocols libxkbcommon-dev dbus-daemon fonts-liberation \
             wine wine64 xauth xvfb desktop-file-utils curl file zip unzip flatpak ostree squashfs-tools nsis
       - name: Build Linux and test on a private display
         run: |
           sh build_linux.sh --test
+          sh .github/test-crash.sh linux launcher
           export XDG_DATA_HOME="$RUNNER_TEMP/data" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
           ./OpenBHD --install
           entry="$XDG_DATA_HOME/applications/org.openbhd.Launcher.desktop"

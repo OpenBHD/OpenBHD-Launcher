@@ -18,6 +18,8 @@ class App final : public UI {
     string focus = "list",
            message = "Select a mission to play or host. Enter a host address to join an OpenBHD game.";
     string popup;
+    bool firstFrame = true;
+    string crashSummary;
     Args choices;
     int choice = 0;
     vector<retail::Mod> mods;

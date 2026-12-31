@@ -7,13 +7,36 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 
 ![Launcher with the optional Vulkan renderer](screenshots/launcher.webp)
 
+## Features
+
+- Start Classic or Enhanced, select a campaign mission and host or join native LAN co-op.
+- Open the mission editor or dedicated server console from the same window.
+- Manage loose retail mods in a separate game copy and find retail co-op hosts on the LAN.
+- Use the Windows notification area or Linux desktop integration with X11 and Wayland.
+
+[Contribute](CONTRIBUTING.md) · [Crash reports](CRASHES.md) · [Report a security issue](SECURITY.md)
+
 ## Docker and nightly builds
 
 See [installation and packaging](PACKAGING.md) for AppImage, Flatpak, Windows portable and the Windows installer.
 
-[Build with Docker](DOCKER.md) or download a [nightly build](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml). Sign in to GitHub, open the latest run with a successful **build** job and download the artifact. Extract it and verify the files with `sha256sum -c SHA256SUMS`.
+[Build with Docker](DOCKER.md) or download a [nightly build](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml). Sign in to GitHub, open the latest run with a successful **build** job and download the artifact.
 
 The nightly job checks `master` daily. Changes to the build container or nightly workflow trigger an immediate check. A commit that already built successfully is skipped. Failed builds retry on the next check. Artifacts expire after 14 days.
+
+### Verify a nightly
+
+Choose a run where **build** and **attest** both succeeded. Extract the outer GitHub artifact ZIP into an empty directory. From there, use the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) to verify SLSA build provenance for the checksum list and each package you intend to use. The workflow covers individual files inside the download. Leave the packages intact until verification succeeds.
+
+```sh
+gh attestation verify SHA256SUMS --repo OpenBHD/OpenBHD-Launcher
+gh attestation verify OpenBHD-Launcher-x86_64.AppImage --repo OpenBHD/OpenBHD-Launcher
+gh attestation verify org.openbhd.Launcher.flatpak --repo OpenBHD/OpenBHD-Launcher
+gh attestation verify OpenBHD-Portable-x64.zip --repo OpenBHD/OpenBHD-Launcher
+gh attestation verify OpenBHD-Setup-x64.exe --repo OpenBHD/OpenBHD-Launcher
+```
+
+Check that the workflow and commit match the run you selected. Stop if verification fails. On Linux, run `sha256sum -c SHA256SUMS` to check the complete set.
 
 ## Native Linux
 
@@ -21,13 +44,13 @@ The nightly job checks `master` daily. Changes to the build container or nightly
 
 The C++ launcher draws its own controls and connects directly to Wayland or X11. Windows uses Win32. Both launchers work without Python or a GUI toolkit.
 
-For a nightly build, extract the archive and run `./OpenBHD`. Keep `menu.png` and `openbhd.svg` alongside the executable.
+For a nightly build, follow the [AppImage or Flatpak instructions](PACKAGING.md#appimage). For a local build, keep `menu.png` and `openbhd.svg` alongside the executable.
 
 To build from source on Ubuntu 26.04, run these commands in the launcher checkout.
 
 ```sh
 sudo apt install g++ pkg-config libx11-dev libwayland-dev wayland-protocols libxkbcommon-dev \
-  libfontconfig-dev libfreetype-dev libpng-dev libsystemd-dev libjson-c-dev fonts-liberation
+  libfontconfig-dev libfreetype-dev libpng-dev libsystemd-dev libjson-c-dev libcurl4-openssl-dev fonts-liberation
 sh build_linux.sh
 ./OpenBHD
 ```
@@ -91,7 +114,9 @@ Run `sh build_linux.sh --test` with `dbus-daemon` installed for launch commands,
 
 The Linux menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Pipe the binary PPM directly into ImageMagick from Command Prompt with `menu_art.exe | magick ppm:- -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
 
-## Credits
+## Credits and legal notice
+
+OpenBHD is an independent community project with no affiliation with or endorsement from the game's rights holders. Game names, trademarks and artwork belong to their respective owners. Supply your own game files and keep them out of contributions.
 
 The helicopter drawing follows the [U.S. Army UH-60A three-view](https://commons.wikimedia.org/wiki/File:Sikorsky_UH-60A_Black_Hawk_3-view_line_drawing.png). The [MIT license](LICENSE) covers this project's code. Game content and third-party components retain their own licenses.
 

@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "crash.hpp"
 namespace ob {
 void App::button(string id, int x, int y, int w, int h, string title, bool active, bool enabled) {
     canvas.button(x, y, w, h, title, focus == id, active, enabled, id == "exit");
@@ -38,6 +39,14 @@ void App::field(string id, int x, int y, int w, const string &s, string hint) {
         canvas.text(x + 9, y + 10, w - 18, s, 16);
 }
 void App::render() {
+    if (firstFrame) {
+        firstFrame = false;
+        if (crash::pending()) {
+            crashSummary = crash::preview();
+            popup = "crash";
+            focus = "later";
+        }
+    }
     canvas.begin();
     hits.clear();
     auto &c = canvas;
@@ -149,7 +158,24 @@ void App::render() {
 void App::overlay() {
     auto &c = canvas;
     hits.clear();
-    if (popup == "browse") {
+    if (popup == "crash") {
+        for (auto &pixel : c.pixels)
+            pixel = 0xff000000u | ((pixel & 0x00fefefeu) >> 1);
+        c.box(95, 174, 760, 268, 0x1b1d10);
+        c.frame(95, 174, 760, 268, gold);
+        c.text(120, 195, 710, "REVIEW CRASH REPORT", 18, gold, true);
+        c.box(120, 232, 710, 40, 0x101206);
+        int size = 16;
+        while (size > 10 && c.measure(crashSummary, size) > 686)
+            --size;
+        c.text(132, 242, 686, crashSummary, size);
+        c.text(120, 291, 710, "If you send this report, Sentry will receive it and can see your IP address.", 16);
+        c.text(120, 323, 710, "Press Esc to keep the report on this computer and review it next time.",
+               16, muted);
+        button("later", 120, 376, 146, 40, "LATER");
+        button("discard", 483, 376, 150, 40, "DISCARD");
+        button("send", 649, 376, 181, 40, "SEND REPORT");
+    } else if (popup == "browse") {
         c.box(89, 116, 772, 402, 0x1b1d10);
         c.frame(89, 116, 772, 402, gold);
         c.text(110, 133, 637, directory.string(), 16, gold, true);

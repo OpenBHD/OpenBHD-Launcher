@@ -18,13 +18,19 @@ cp "$src/recipe.h" "$root"/spectator/* .
 mkdir mods
 ./resources mods "$src/mods.hpp"
 x86_64-w64-mingw32-windres $flags "$src/launcher.rc" -I . -O coff -o resources.o
+report_flags=
+report_libs=-lwinhttp
+if [ "${OPENBHD_REPORTS:-1}" = 0 ]; then
+    report_flags=-DOPENBHD_NO_REPORTS
+    report_libs=
+fi
 compile() {
     "${CXX:-x86_64-w64-mingw32-g++}" -std=c++17 -Wall -Wextra -Werror -O2 -s -static \
         -DUNICODE -D_UNICODE -I . -Wl,--no-insert-timestamp,--dynamicbase,--high-entropy-va,--nxcompat \
         "$@" -lbcrypt -lcomdlg32 -lshell32 -lgdi32 -ladvapi32 -lws2_32
 }
 compile "$src/borderless.cpp" -o "$out/Borderless.exe"
-compile -municode -mwindows "$src/launcher.cpp" resources.o -o OpenBHD.exe
+compile -municode -mwindows $report_flags "$src/launcher.cpp" resources.o $report_libs -o OpenBHD.exe
 if [ "${1:-}" = "--test" ]; then
     # Resource tests only use a signature marker, never execute the fixtures.
     for file in d3d8.dll d3d9.dll DXVK-LICENSE.txt BHDRender64.exe BHDRender64.dll; do

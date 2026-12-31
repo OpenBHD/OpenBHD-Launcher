@@ -9,7 +9,7 @@ The [nightly build](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflow
 | `OpenBHD-Launcher-x86_64.AppImage` | Run on Linux with FUSE 3 |
 | `org.openbhd.Launcher.flatpak` | Install on Linux with a separate application sandbox |
 
-On Linux, run `sha256sum -c SHA256SUMS` in the extracted folder. On Windows, compare the result of `Get-FileHash .\OpenBHD-Setup-x64.exe` with the corresponding checksum. Nightly binaries are unsigned.
+On Linux, run `sha256sum -c SHA256SUMS` in the extracted folder. On Windows, compare the result of `Get-FileHash .\OpenBHD-Setup-x64.exe` with the corresponding checksum. Windows binaries have no Authenticode signature. [Verify the nightly provenance](README.md#verify-a-nightly) before opening a package.
 
 ## Windows
 
