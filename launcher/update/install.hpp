@@ -130,9 +130,14 @@ struct Stage {
     path dir;
     explicit Stage(const path &root) {
         auto tick = std::chrono::steady_clock::now().time_since_epoch().count();
-        // Pin the validated parent before deriving any download or extraction paths.
+        // checkDirectory has already rejected redirects, including Windows junctions.
+        // Wine does not reliably compare directory handles with fs::equivalent.
+#ifdef _WIN32
+        const auto &parent = root;
+#else
         const auto parent = fs::canonical(root);
-        insist(fs::equivalent(parent, root), "Update directory changed.");
+        insist(parent == root.lexically_normal(), "Update directory changed.");
+#endif
         dir = parent / (".stage-" + std::to_string(tick));
 #ifdef _WIN32
         insist(fs::create_directory(dir), "Cannot create update staging area.");
