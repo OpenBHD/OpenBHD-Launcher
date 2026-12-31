@@ -23,7 +23,7 @@ Run `python3 install_desktop.py` to register this checkout in the applications m
 
 ## Build the Windows launcher
 
-On Ubuntu 24.04, run
+On Ubuntu 26.04, run
 
 ```sh
 sudo apt install git g++-mingw-w64-x86-64-posix python3 wine wine64
