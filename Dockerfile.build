@@ -15,6 +15,7 @@ COPY spectator/ spectator/
 COPY linux/ linux/
 USER 10001:10001
 ENV HOME=/build
+ARG OPENBHD_VERSION=v0.1.0
 RUN sh build_linux.sh --test \
     && CXX=x86_64-w64-mingw32-g++-posix HOST_CXX=g++ sh build.sh \
     && mkdir out \
