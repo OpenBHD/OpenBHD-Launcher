@@ -48,6 +48,7 @@ void Config::load() {
     v = get("players");
     if (v == "2" || v == "3" || v == "4")
         players = v;
+    direct = json_object_get_boolean(json_object_object_get(obj.get(), "direct"));
     mute = json_object_get_boolean(json_object_object_get(obj.get(), "mute"));
 }
 void Config::save() const {
@@ -62,6 +63,7 @@ void Config::save() const {
     put("players", players);
     put("host", host);
     put("size", size);
+    json_object_object_add(obj.get(), "direct", json_object_new_boolean(direct));
     json_object_object_add(obj.get(), "mute", json_object_new_boolean(mute));
     auto temp = p.string() + ".XXXXXX";
     int fd = mkostemp(temp.data(), O_CLOEXEC);
@@ -111,6 +113,10 @@ Args command(const string &action, const Config &c) {
             throw runtime_error("Enter an IPv4 address.");
         return {bin, "--join", game, c.host};
     }
+    if (!c.direct && action == "classic")
+        return {bin, game};
+    if (!c.direct && action == "enhanced")
+        return {bin, "--enhanced", game};
     auto code = missions.at(c.mission).code;
     if (action == "host" && (c.players == "2" || c.players == "3" || c.players == "4"))
         return {bin, "--host", game, code, c.players};

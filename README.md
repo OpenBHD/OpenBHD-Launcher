@@ -1,12 +1,15 @@
 # OpenBHD Launcher
 
 [![Build and test](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml/badge.svg)](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml)
+[![Nightly](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml)
 
 A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* and [OpenBHD](https://github.com/OpenBHD/OpenBHD). You need an installed copy of the game.
 
 ![Launcher with the optional Vulkan renderer](screenshots/launcher.webp)
 
 ## Docker and nightly builds
+
+See [installation and packaging](PACKAGING.md) for AppImage, Flatpak, Windows portable and the Windows installer.
 
 [Build with Docker](DOCKER.md) or download a [nightly build](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml). Sign in to GitHub, open the latest run with a successful **build** job and download the artifact. Extract it and verify the files with `sha256sum -c SHA256SUMS`.
 
@@ -29,7 +32,7 @@ sh build_linux.sh
 ./OpenBHD
 ```
 
-Select the game folder and choose a mission. Use **Play Classic** or **Play Enhanced** to start the native Linux client. **Host co-op** starts a two to four player session. To join, enter the host's LAN IPv4 address and click **Join LAN**. Use matching builds on a trusted network.
+Select the game folder. **Play Classic** and **Play Enhanced** open the main menu. Check **Start selected mission** to skip straight to the highlighted map, or double-click a mission for a quick Classic start. **Host co-op** starts a two to four player session. To join, enter the host's LAN IPv4 address and click **Join LAN**. Use matching builds on a trusted network.
 
 Choose **Desktop** for fullscreen or select a window size. F11 switches between the two. **Mods** uses the same settings as the Windows launcher. **LAN servers** lists retail co-op sessions. To join, select a server, choose **Join retail** and finish in the game's LAN menu. The retail actions need Wine and a matching build of OpenBHD.exe. Native OpenBHD games use **Missions**.
 

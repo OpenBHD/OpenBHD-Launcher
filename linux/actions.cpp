@@ -236,6 +236,18 @@ void App::act(string id) {
             launch("docs", {"xdg-open", "https://openbhd.github.io/docs.html"});
             return;
         }
+        if (id == "direct") {
+            cfg.direct = !cfg.direct;
+            changed = true;
+            save();
+            return;
+        }
+        if (id == "mission") {
+            auto quick = cfg;
+            quick.direct = true;
+            launch("game", command("classic", quick), options(cfg, true));
+            return;
+        }
         if (id == "mute") {
             cfg.mute = !cfg.mute;
             changed = true;

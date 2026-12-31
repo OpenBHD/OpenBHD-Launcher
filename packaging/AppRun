@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+base=$(dirname "$APPIMAGE")
+export OPENBHD_ROOT="${OPENBHD_ROOT:-$base/OpenBHD}"
+export OPENBHD_SERVER="${OPENBHD_SERVER:-$base/OpenBHD-Server}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$APPDIR/usr/bin/OpenBHD" "$@"

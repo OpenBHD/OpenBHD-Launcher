@@ -29,7 +29,7 @@ jobs:
             g++ g++-mingw-w64-x86-64-posix pkg-config libssl-dev libjson-c-dev libpng-dev \
             libfreetype-dev libfontconfig-dev libsystemd-dev libx11-dev libwayland-dev \
             wayland-protocols libxkbcommon-dev dbus-daemon fonts-liberation \
-            wine wine64 xauth xvfb desktop-file-utils
+            wine wine64 xauth xvfb desktop-file-utils curl file zip unzip flatpak ostree squashfs-tools nsis
       - name: Build Linux and test on a private display
         run: |
           sh build_linux.sh --test
@@ -62,3 +62,8 @@ jobs:
             OPENBHD_TRAY_TEST=1 sh build.sh --test
             timeout 90 ./test_retail
           '
+      - name: Verify release packaging and AppImage startup
+        run: |
+          sh packaging/build.sh . "$RUNNER_TEMP/packages"
+          dbus-run-session -- xvfb-run -a "$RUNNER_TEMP/packages/OpenBHD-Launcher-x86_64.AppImage" \
+            --appimage-extract-and-run --smoke-test --x11

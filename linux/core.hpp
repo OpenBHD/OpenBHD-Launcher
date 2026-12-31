@@ -25,7 +25,7 @@ inline string env(const char *key) {
 struct Config {
     string game, host = "127.0.0.1", size = sizes.front(), players = "2";
     int mission = 1;
-    bool mute = false;
+    bool mute = false, direct = false;
     void load();
     void save() const;
     fs::path folder() const;

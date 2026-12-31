@@ -113,8 +113,11 @@ void App::render() {
     }
     button("classic", 728, 181, 195, 40, "PLAY CLASSIC");
     button("enhanced", 728, 229, 195, 40, "PLAY ENHANCED");
-    auto &m = missions[cfg.mission];
-    c.text(728, 279, 195, m.code + "   " + m.title, 14, muted);
+    c.frame(731, 280, 16, 16, focus == "direct" ? cream : gold);
+    if (cfg.direct)
+        c.box(734, 283, 10, 10, gold);
+    c.text(753, 278, 170, "Start selected mission", 15);
+    hits.push_back({"direct", 728, 275, 195, 26});
     c.frame(731, 307, 16, 16, focus == "mute" ? cream : gold);
     if (cfg.mute)
         c.box(734, 310, 10, 10, gold);

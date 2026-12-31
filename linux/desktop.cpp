@@ -5,10 +5,12 @@
 #include <climits>
 #include <cstdlib>
 #include <cstring>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string_view>
+#include <sys/stat.h>
 #include <systemd/sd-bus.h>
 #include <time.h>
 #include <unistd.h>
@@ -85,8 +87,8 @@ int layout(sd_bus_message *out, int id, int depth) {
         return -ENOMEM;
     if (!id && depth) {
         for (int child : {1, 2})
-            if (sd_bus_message_open_container(out, 'v', "(ia{sv}av)") < 0 || layout(out, child, 0) < 0 ||
-                sd_bus_message_close_container(out) < 0)
+            if (sd_bus_message_open_container(out, 'v', "(ia{sv}av)") < 0 ||
+                layout(out, child, 0) < 0 || sd_bus_message_close_container(out) < 0)
                 return -ENOMEM;
     }
     if (sd_bus_message_close_container(out) < 0)
@@ -415,33 +417,43 @@ void installDesktop(bool remove) {
         fs::remove(icon);
     } else {
         auto exe = executable();
-        auto line = quote(exe.string());
+        auto launch = exe;
+        if (const auto *image = getenv("APPIMAGE");
+            image && *image == '/' && fs::is_regular_file(image) && access(image, X_OK) == 0)
+            launch = image;
+        auto line = quote(launch.string());
         std::ifstream image(exe.parent_path() / "openbhd.svg");
         std::string svg(std::istreambuf_iterator<char>(image), {});
         if (!image || svg.empty())
             throw std::runtime_error("Missing openbhd.svg");
         publish(icon, svg);
-        publish(entry, "[Desktop Entry]\nType=Application\nName=OpenBHD\n"
-                       "Comment=Play Black Hawk Down, build missions and host LAN games\nExec=" +
-                           line +
-                           "\nIcon=openbhd\nTerminal=false\nCategories=Game;ActionGame;\nStartupWMClass="
-                           "org.openbhd.Launcher\n");
+        publish(entry,
+                "[Desktop Entry]\nType=Application\nName=OpenBHD\n"
+                "Comment=Play Black Hawk Down, build missions and host LAN games\nExec=" +
+                    line +
+                    "\nIcon=openbhd\nTerminal=false\nCategories=Game;ActionGame;\nStartupWMClass="
+                    "org.openbhd.Launcher\n");
     }
     // Only retire entries written by the legacy Python installer.
-    auto old = root / "applications/openbhd.desktop";
-    std::error_code error;
-    if (!fs::is_regular_file(fs::symlink_status(old, error)) || fs::file_size(old, error) > 8192)
+    int appdir = open((root / "applications").c_str(), O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY);
+    if (appdir < 0)
         return;
-    std::ifstream input(old);
-    std::string line;
-    bool ours = false, script = false;
-    while (std::getline(input, line)) {
-        if (line == "Name=OpenBHD")
-            ours = true;
-        if (line.rfind("Exec=", 0) == 0 && line.find("/launch.py\"") != std::string::npos)
-            script = true;
+    constexpr char legacy[] = "openbhd.desktop";
+    int old = openat(appdir, legacy, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+    if (old >= 0) {
+        struct stat st{}, current{};
+        char bytes[8193];
+        if (!fstat(old, &st) && S_ISREG(st.st_mode) && st.st_uid == geteuid() && st.st_size > 0 &&
+            st.st_size <= 8192 && read(old, bytes, sizeof bytes) == st.st_size) {
+            std::string_view text(bytes, size_t(st.st_size));
+            if (text.find("\nName=OpenBHD\n") != text.npos && text.find("\nExec=") != text.npos &&
+                text.find("/launch.py\"") != text.npos &&
+                !fstatat(appdir, legacy, &current, AT_SYMLINK_NOFOLLOW) &&
+                current.st_dev == st.st_dev && current.st_ino == st.st_ino)
+                unlinkat(appdir, legacy, 0);
+        }
+        close(old);
     }
-    if (ours && script)
-        fs::remove(old);
+    close(appdir);
 }
 } // namespace ob

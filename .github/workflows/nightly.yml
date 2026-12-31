@@ -6,6 +6,7 @@ on:
   push:
     branches: [master]
     paths:
+      - packaging/**
       - Dockerfile.build
       - .dockerignore
       - Dockerfile.build.dockerignore
@@ -70,22 +71,15 @@ jobs:
           set -euo pipefail
           docker buildx build --platform linux/amd64 -f Dockerfile.build \
             --output "type=local,dest=$RUNNER_TEMP/export" .
-      - name: Check and package the export
+      - name: Build and verify distributable packages
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/export"
-          test -x OpenBHD
-          file OpenBHD | grep 'ELF 64-bit'
-          for binary in OpenBHD.exe Borderless.exe; do
-            file "$binary" | grep 'PE32+.*x86-64'
-          done
-          for asset in openbhd.svg menu.png LICENSE README.md; do test -s "$asset"; done
-          mkdir "$RUNNER_TEMP/release"
-          zip -qr "$RUNNER_TEMP/release/OpenBHD-Launcher.zip" .
-          cd "$RUNNER_TEMP/release"
-          sha256sum *.zip > SHA256SUMS
-          sha256sum -c SHA256SUMS
-          echo "Built $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends curl file flatpak ostree zip unzip \
+            squashfs-tools nsis desktop-file-utils libjson-c-dev pkg-config libxkbcommon0 \
+            libwayland-client0 libwayland-cursor0 libx11-6 libfontconfig1 libfreetype6 libpng16-16t64
+          sh packaging/build.sh "$RUNNER_TEMP/export" "$RUNNER_TEMP/release"
+          echo "Built packages for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: OpenBHD-Launcher-nightly-${{ github.sha }}

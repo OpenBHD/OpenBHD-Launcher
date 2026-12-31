@@ -73,9 +73,6 @@ Args decodeRequest(const string &request) {
     if (!fs::path(cfg.game).is_absolute())
         throw runtime_error("Invalid Wine game location");
     auto args = command(action, cfg);
-    // Wine play buttons start the default mission picker.
-    if (action == "classic" || action == "enhanced")
-        args.pop_back();
     return args;
 }
 

@@ -1,3 +1,4 @@
+#include "sandbox.hpp"
 #include "app.hpp"
 #include <clocale>
 #include <csignal>
@@ -110,6 +111,7 @@ int App::run(bool smoke) {
 } // namespace ob
 int main(int argc, char **argv) try {
     using namespace ob;
+    obhd::harden(obhd::Role::Launcher);
     setlocale(LC_CTYPE, "");
     string backend, game;
     bool smoke = false, wine = false;

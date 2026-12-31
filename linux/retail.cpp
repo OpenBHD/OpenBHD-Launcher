@@ -79,10 +79,14 @@ void validName(const string &name) {
         throw runtime_error("Invalid mod name or filename.");
 }
 
-std::optional<string> readSettings(const fs::path &file) {
+enum class Setting { Resolution, Enabled };
+std::optional<string> readSettings(const fs::path &base, Setting kind) {
+    const char *name = kind == Setting::Enabled ? "enabled.txt" : "resolution.txt";
+    auto file = base / name;
     if (!check(file, false))
         return {};
-    Fd fd(open(file.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    Fd dir(open(base.c_str(), O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY));
+    Fd fd(openat(dir.value, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
     struct stat st{};
     if (fstat(fd.value, &st) || !S_ISREG(st.st_mode))
         throw runtime_error("Invalid mod settings.");
@@ -216,7 +220,7 @@ fs::path mod_folder(const fs::path &folder) {
 }
 
 string get_resolution(const fs::path &folder) {
-    auto key = readSettings(home(folder) / "resolution.txt").value_or("");
+    auto key = readSettings(home(folder), Setting::Resolution).value_or("");
     key.erase(0, key.find_first_not_of(" \t\r\n"));
     key.erase(key.find_last_not_of(" \t\r\n") + 1);
     return std::find(modes.begin(), modes.end(), key) == modes.end() ? "desktop" : key;
@@ -229,11 +233,12 @@ void set_resolution(const fs::path &folder, const string &key) {
 
 vector<Mod> catalog(const fs::path &folder) {
     auto root = home(folder);
-    auto text = readSettings(root / "enabled.txt");
+    auto text = readSettings(root, Setting::Enabled);
     if (text && text->rfind(header, 0) != 0)
         throw runtime_error("Unknown enabled.txt format.");
     auto enabled = [&](const string &name) {
-        return !text ? (name == coop || name == vulkan) : text->find("\n" + name + "\n") != string::npos;
+        return !text ? (name == coop || name == vulkan)
+                     : text->find("\n" + name + "\n") != string::npos;
     };
     bool vk = renderer();
     vector<Mod> mods{{coop, enabled(coop), installed(folder) ? "Installed" : "Install required"},
@@ -287,7 +292,8 @@ string winepath(const fs::path &folder, bool toUnix) {
         if (posix_spawn_file_actions_init(&actions))
             throw runtime_error("Cannot prepare Wine.");
         char program[] = "winepath", flag[] = "-w";
-        if (toUnix) flag[1] = 'u';
+        if (toUnix)
+            flag[1] = 'u';
         string arg = folder.string();
         char *args[] = {program, flag, arg.data(), nullptr};
         int result = posix_spawn_file_actions_adddup2(&actions, output.value, STDOUT_FILENO);
@@ -422,7 +428,8 @@ vector<Session> search(const string &target, double timeout, uint16_t port) {
         sockaddr_in peer{};
         socklen_t len = sizeof peer;
         char bytes[289];
-        auto n = recvfrom(sock.value, bytes, sizeof bytes, 0, reinterpret_cast<sockaddr *>(&peer), &len);
+        auto n =
+            recvfrom(sock.value, bytes, sizeof bytes, 0, reinterpret_cast<sockaddr *>(&peer), &len);
         if (n < 0 && (errno == EINTR || errno == EAGAIN))
             continue;
         if (n < 0)

@@ -31,6 +31,9 @@ int main() {
     ofstream(bin) << "fixture";
     rejects([&] { command("classic", cfg); });
     fs::permissions(bin, fs::perms::owner_all);
+    assert(command("classic", cfg) == Args({bin, cfg.game}));
+    assert(command("enhanced", cfg) == Args({bin, "--enhanced", cfg.game}));
+    cfg.direct = true;
     assert(missions.size() == 28);
     for (size_t i = 0; i < missions.size(); i++) {
         cfg.mission = int(i);
@@ -54,8 +57,8 @@ int main() {
     cfg.save();
     Config copy;
     copy.load();
-    assert(copy.game == cfg.game && copy.mission == 27 && copy.players == "4" && copy.mute &&
-           copy.host == cfg.host && copy.size == "Desktop");
+    assert(copy.game == cfg.game && copy.direct && copy.mission == 27 && copy.players == "4" &&
+           copy.mute && copy.host == cfg.host && copy.size == "Desktop");
     auto file = base / "openbhd/launcher.json";
     assert((fs::status(file).permissions() & (fs::perms::others_all | fs::perms::group_all)) ==
            fs::perms::none);

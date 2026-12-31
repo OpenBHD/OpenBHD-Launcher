@@ -43,7 +43,7 @@ void App::click(int x, int y) try {
             lastClick = now;
             if (repeat || (page == 1 && x < 70)) {
                 lastRow = -1;
-                act(page == 0 ? "classic" : page == 1 ? "toggle" : "retailJoin");
+                act(page == 0 ? "mission" : page == 1 ? "toggle" : "retailJoin");
             }
             return;
         }
@@ -181,7 +181,7 @@ void App::key(Key k, const string &text) try {
     else if (k == Key::End)
         select(count() - 1);
     else if (k == Key::Enter || k == Key::Space)
-        act(focus == "list" ? (page == 0 ? "classic" : page == 1 ? "toggle" : "retailJoin") : focus);
+        act(focus == "list" ? (page == 0 ? "mission" : page == 1 ? "toggle" : "retailJoin") : focus);
 } catch (const exception &e) {
     popup.clear();
     message = e.what();

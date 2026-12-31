@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OpenBHD Launcher
+Comment=Select missions and manage OpenBHD games
+Exec=OpenBHD
+Icon=org.openbhd.Launcher
+Terminal=false
+StartupWMClass=org.openbhd.Launcher
+Categories=Game;ActionGame;
