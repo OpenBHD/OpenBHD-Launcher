@@ -1,5 +1,6 @@
 #include "sandbox.hpp"
 #include "app.hpp"
+#include "../launcher/update/install.hpp"
 #include <clocale>
 #include <csignal>
 #include <iostream>
@@ -111,6 +112,17 @@ int App::run(bool smoke) {
 } // namespace ob
 #include "crash.hpp"
 int main(int argc, char **argv) try {
+    bool original = argc > 1 && !std::strcmp(argv[1], "--original-launcher");
+    if (!original && (argc == 1 || argv[1][0] != '-' || !std::strcmp(argv[1], "--x11") ||
+                      !std::strcmp(argv[1], "--wayland"))) {
+        try {
+            auto target = updates::launcher();
+            if (!target.empty() && !std::filesystem::equivalent(target, "/proc/self/exe"))
+                execv(target.c_str(), argv);
+        } catch (const std::exception &) {
+            std::cerr << "Using the original launcher. Check the managed installation.\n";
+        }
+    }
     crash::start();
     if (argc == 2 && !std::strcmp(argv[1], "--crash-report")) return crash::review();
     using namespace ob;
@@ -120,6 +132,8 @@ int main(int argc, char **argv) try {
     bool smoke = false, wine = false;
     for (int i = 1; i < argc; i++) {
         string opt = argv[i];
+        if (i == 1 && original)
+            continue;
         if (opt == "--install" || opt == "--remove") {
             installDesktop(opt == "--remove");
             return 0;

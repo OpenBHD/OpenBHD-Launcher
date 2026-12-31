@@ -5,6 +5,7 @@
 !build_linux.sh
 !launcher/*.cpp
 !launcher/*.hpp
+!launcher/update/*.hpp
 !launcher/launcher.rc
 !launcher/recipe.h
 !linux/*.cpp

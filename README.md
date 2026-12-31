@@ -9,12 +9,27 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 
 ## Features
 
+- Install verified releases of the launcher, game, mission editor and dedicated server.
 - Start Classic or Enhanced, select a campaign mission and host or join native LAN co-op.
 - Open the mission editor or dedicated server console from the same window.
 - Manage loose retail mods in a separate game copy and find retail co-op hosts on the LAN.
 - Use the Windows notification area or Linux desktop integration with X11 and Wayland.
 
 [Contribute](CONTRIBUTING.md) · [Crash reports](CRASHES.md) · [Report a security issue](SECURITY.md)
+
+## Updates
+
+1. Install [GitHub CLI](https://cli.github.com/) with support for [release signatures](https://cli.github.com/manual/gh_release_verify-asset) and [build provenance](https://cli.github.com/manual/gh_attestation_verify). Use the standard Windows installation in Program Files or install `gh` in `/usr/bin` or `/usr/local/bin`.
+2. Run `gh auth login` for github.com. The launcher uses your CLI login. Environment tokens and custom GitHub hosts are ignored.
+3. Open **Updates** and select **Launcher**, **Game and editor** or **Dedicated server**. Restart the launcher after updating it. Choose **Reinstall latest release** to repair a damaged copy.
+
+Updates run only on request. Each component needs a stable, immutable GitHub release for your platform. Nightly builds and prereleases are excluded. If there is no eligible release yet, follow the build instructions below.
+
+The launcher verifies the ZIP against the signed release and the exact repository, workflow, tag and commit. Each verified installation gets a new folder in `%LOCALAPPDATA%\OpenBHD\releases` on Windows or `$XDG_DATA_HOME/openbhd/releases` on Linux, normally `~/.local/share/openbhd/releases`. Failed updates leave the previous version active. Older files remain available until you remove them.
+
+The original shortcut loads the newest installed launcher. Run the original binary with `--original-launcher` to skip that step. Explicit `OPENBHD_ROOT` and `OPENBHD_SERVER` paths take priority over managed installations. Server bans and reports remain in `~/.openbhd-server`.
+
+The game still needs an owned installation. The editor and server console require Python 3.10 or newer. The server console also needs Tk. The Linux client requires SDL 3.2 or newer. Use Flatpak to update the sandboxed launcher and install companions outside the sandbox. The in-app updater does not replace system packages, AppImages or Flatpaks.
 
 ## Docker and nightly builds
 
@@ -86,7 +101,7 @@ BHD_DXVK="$PWD/../OpenBHD-Renderer/dist" CXX=x86_64-w64-mingw32-g++-posix sh bui
 
 On Windows, open `OpenBHD.exe`. Use **Hide to tray** to keep it in the notification area. Restore it from the tray menu or launch it again. The separate editor and server console still require their own Python 3 installations. For retail mods on Linux, build the Windows launcher and run `./OpenBHD --wine`. Select the original `dfbhd.exe` with **Browse**.
 
-Keep the following checkouts next to each other. Each companion needs its own build and dependencies.
+For development builds without managed updates, keep the following checkouts next to each other. Each companion needs its own build and dependencies.
 
 | Folder | Purpose |
 | --- | --- |

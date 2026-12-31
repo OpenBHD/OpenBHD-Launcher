@@ -55,7 +55,8 @@ void App::render() {
     button("missions", 32, 186, 132, 36, "MISSIONS", page == 0);
     button("mods", 174, 186, 112, 36, "MODS", page == 1);
     button("servers", 296, 186, 150, 36, "LAN SERVERS", page == 2);
-    button("refresh", 548, 186, 120, 36, "REFRESH");
+    button("updates", 456, 186, 106, 36, "UPDATES", false, !result.valid());
+    button("refresh", 572, 186, 96, 36, "REFRESH");
     c.text(32, 232, 370,
            page == 0   ? "MISSION"
            : page == 1 ? "RETAIL MOD"
@@ -197,6 +198,16 @@ void App::overlay() {
         button("install", 416, 323, 150, 40, "INSTALL");
         button("cancel", 580, 323, 150, 40, "CANCEL");
     } else {
+        if (popup == "updates" || popup == "repair") {
+            c.box(352, 224, 316, 50 + int(choices.size()) * 34, 0x1b1d10);
+            c.frame(352, 224, 316, 50 + int(choices.size()) * 34, gold);
+            c.text(366, 236, 294, popup == "repair" ? "REINSTALL A FRESH COPY" : "INSTALL OR UPDATE", 15, gold, true);
+            for (int i = 0; i < int(choices.size()); ++i) {
+                int y = 265 + 34 * i;
+                button("pick" + to_string(i), 362, y, 296, 32, choices[i], choice == i);
+            }
+            return;
+        }
         int x = popup == "players" ? 124 : 264, w = popup == "players" ? 86 : 180;
         int y = (popup == "players" ? 468 : 548) - int(choices.size()) * 30;
         for (int i = 0; i < int(choices.size()); i++, y += 30) {

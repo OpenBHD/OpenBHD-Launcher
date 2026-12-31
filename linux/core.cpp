@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "../launcher/update/install.hpp"
 #include <arpa/inet.h>
 #include <csignal>
 #include <cstring>
@@ -89,6 +90,9 @@ fs::path project(bool server) {
         throw runtime_error("Use an absolute path to the companion project.");
     if (!p.empty())
         return p;
+    auto managed = updates::installed(server ? updates::Server : updates::Engine);
+    if (!managed.location.empty())
+        return managed.location;
     if (!server && fs::is_directory(here().parent_path() / "BHD-Reimplementation"))
         return here().parent_path() / "BHD-Reimplementation";
     return here().parent_path() / (server ? "OpenBHD-Server" : "OpenBHD");

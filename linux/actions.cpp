@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "../launcher/update/menu.hpp"
 #include "crash.hpp"
 #include <sys/eventfd.h>
 #include <sys/wait.h>
@@ -193,6 +194,20 @@ void App::choose() {
     auto id = popup;
     popup.clear();
     dirty = true;
+    if (id == "updates" || id == "repair") {
+        if (choice == 3) {
+            drop("repair", {"Launcher", "Game and editor", "Dedicated server"}, "");
+            return;
+        }
+        auto product = updates::Product(choice);
+        asyncJob([this, product, repair = id == "repair", game = cfg.game] {
+            auto result = updates::update(product, repair, game);
+            return [this, result] { message = result; };
+        });
+        message = "Checking GitHub for a verified release...";
+        focus = "updates";
+        return;
+    }
     if (id == "size")
         cfg.size = choices.at(choice);
     else if (id == "players")
@@ -251,6 +266,11 @@ void App::act(string id) {
         if (id == "folder") {
             if (!desktop.browse())
                 browse(cfg.game);
+            return;
+        }
+        if (id == "updates") {
+            drop("updates", {updates::label(updates::Launcher), updates::label(updates::Engine),
+                             updates::label(updates::Server), "Reinstall latest release..."}, "");
             return;
         }
         if (id == "docs") {

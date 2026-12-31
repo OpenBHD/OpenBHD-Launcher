@@ -55,6 +55,7 @@ bool existsFile(const path &p) {
     return fs::is_regular_file(p, ec);
 }
 #include "library.hpp"
+#include "update/menu.hpp"
 #include "tools.hpp"
 struct Notice {
     int value;
@@ -130,15 +131,14 @@ void work(int action, path game, bool existing, bool upgrade, mods::List list,
     }
 }
 
+#include "updater.hpp"
 void command(int id) {
     if (id >= Classic && id <= Dedicated) {
         tools::start(id);
         return;
     }
     if (id == Releases) {
-        constexpr auto url = L"https://github.com/OpenBHD/OpenBHD-Launcher/releases";
-        if ((INT_PTR)ShellExecuteW(window, L"open", url, nullptr, nullptr, SW_SHOWNORMAL) <= 32)
-            MessageBoxW(window, url, L"Download the latest launcher", MB_OK);
+        updateMenu();
         return;
     }
     if (id == HideTray) {
@@ -407,7 +407,7 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             busy = false;
             refresh();
             failed = n->value == -2;
-            if (!failed)
+            if (n->value == -1)
                 RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\BHDMods\\CampaignCoop", L"Game", REG_SZ,
                                 selection().c_str(),
                                 DWORD((selection().native().size() + 1) * sizeof(wchar_t)));
@@ -492,8 +492,7 @@ int retail(const wstring &commandName, const path &game) {
 
 #include "../linux/crash.hpp"
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
-    crash::start();
-    crash::prompt();
+
     int argc = 0;
     auto args = CommandLineToArgvW(GetCommandLineW(), &argc);
     bool bridge = args && argc > 1 && wstring(args[1]) == L"--retail";
@@ -502,7 +501,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
         action = args[2];
         directory = args[3];
     }
+    bool original = args && argc > 1 && wstring(args[1]) == L"--original-launcher";
     LocalFree(args);
+    if (!bridge && !original && updates::handoff())
+        return 0;
+    crash::start();
+    crash::prompt();
     auto lock = CreateMutexW(nullptr, TRUE, L"Local\\OpenBHDLauncher");
     if (!lock || GetLastError() == ERROR_ALREADY_EXISTS) {
         if (bridge)

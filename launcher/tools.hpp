@@ -12,6 +12,9 @@ inline path companion(bool server) {
     path configured = setting(server ? L"OPENBHD_SERVER" : L"OPENBHD_ROOT");
     if (!configured.empty())
         return configured;
+    auto managed = updates::installed(server ? updates::Server : updates::Engine);
+    if (!managed.location.empty())
+        return managed.location;
     return self.parent_path().parent_path() / (server ? L"OpenBHD-Server" : L"OpenBHD");
 }
 inline void process(const path &exe, const wstring &args, const path &working) {

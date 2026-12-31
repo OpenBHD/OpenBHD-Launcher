@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+version=${OPENBHD_VERSION:-v0.1.0}
+printf '%s\n' "$version" | grep -Exq 'v[0-9]+\.[0-9]+\.[0-9]+' || exit 1
 root=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
 src=$root/launcher
 out=$(mktemp -d)
@@ -26,7 +28,7 @@ if [ "${OPENBHD_REPORTS:-1}" = 0 ]; then
 fi
 compile() {
     "${CXX:-x86_64-w64-mingw32-g++}" -std=c++17 -Wall -Wextra -Werror -O2 -s -static \
-        -DUNICODE -D_UNICODE -I . -Wl,--no-insert-timestamp,--dynamicbase,--high-entropy-va,--nxcompat \
+        -DUNICODE -D_UNICODE "-DOPENBHD_VERSION=\"$version\"" -I . -Wl,--no-insert-timestamp,--dynamicbase,--high-entropy-va,--nxcompat \
         "$@" -lbcrypt -lcomdlg32 -lshell32 -lgdi32 -ladvapi32 -lws2_32
 }
 compile "$src/borderless.cpp" -o "$out/Borderless.exe"
@@ -41,6 +43,8 @@ if [ "${1:-}" = "--test" ]; then
     ./resources fixtures "$src/mods.hpp"
     x86_64-w64-mingw32-windres -DRENDERER "$src/launcher.rc" -I . -O coff -o fixture.o
     compile "$src/test.cpp" fixture.o -o test.exe
+    compile "$src/test_updates.cpp" -o test_updates.exe
+    GH_HOST=invalid GH_CONFIG_DIR=untrusted GH_TOKEN=fixture wine test_updates.exe
     wine test.exe
     wine Borderless.exe --test
     # This test starts a real launcher. Use only on a private display.

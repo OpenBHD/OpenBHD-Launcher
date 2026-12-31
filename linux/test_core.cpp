@@ -69,6 +69,32 @@ int main() {
     pid_t pid = spawn({"/bin/true"});
     int status;
     assert(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    // Desktop launches use the newest managed copy. Explicit project roots take precedence.
+    setenv("XDG_DATA_HOME", scratch.c_str(), 1);
+    auto releases = base / "openbhd/releases";
+    auto server = releases / "OpenBHD-Server/v0.1.0_1";
+    auto engine = releases / "BHD-Editor/v0.1.0_1";
+    auto state = base / ".openbhd-server/bans.txt";
+    fs::create_directories(state.parent_path());
+    ofstream(state) << "preserved";
+    for (auto f : {server / "dist/openbhd-host", server / "server.py", engine / "dist/native/BHD64",
+                   engine / "editor/editor.py"}) {
+        fs::create_directories(f.parent_path());
+        ofstream(f) << "fixture";
+        fs::permissions(f, fs::perms::owner_all);
+    }
+    assert(project() == base && project(true) == base);
+    unsetenv("OPENBHD_ROOT");
+    unsetenv("OPENBHD_SERVER");
+    assert(command("classic", copy).front() == engine / "dist/native/BHD64");
+    assert(command("editor", copy).at(1) == engine / "editor/editor.py");
+    assert(command("server", copy).at(1) == server / "server.py");
+    auto reinstall = server.parent_path() / "v0.1.0_2";
+    fs::copy(server, reinstall, fs::copy_options::recursive);
+    assert(command("server", copy).at(1) == reinstall / "server.py");
+    string saved;
+    ifstream(state) >> saved;
+    assert(saved == "preserved");
     fs::remove_all(base);
     cout << "Native settings and launch commands passed\n";
 }
