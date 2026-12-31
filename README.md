@@ -37,7 +37,9 @@ Keep the following checkouts next to each other. Each companion needs its own bu
 
 For other layouts, set `OPENBHD_ROOT` and `OPENBHD_SERVER` to the absolute paths of the respective checkouts. Windows users can set `OPENBHD_PY` to the full path of a trusted Python executable.
 
-**Play Classic** and **Play Enhanced** start the 64-bit client. **Mission Editor** opens the local editor. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
+**Play Classic** and **Play Enhanced** start the 64-bit client. On Linux, the wrapper prefers an executable `OpenBHD/dist/native/BHD64` for both play buttons and editor playtests. If that file is absent or lacks execute permission, it uses `BHD64.exe` with Wine. The launcher window and original retail game still use Wine.
+
+**Mission Editor** opens the local editor. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
 
 ## Retail game
 

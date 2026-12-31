@@ -34,24 +34,28 @@ inline void start(int id) {
             check(hasGame,
                   L"Select the original dfbhd.exe first.");
         auto root = companion(server);
+        auto bridge = setting(L"OPENBHD_BRIDGE");
+        bool play = id == Classic || id == Enhanced;
+        // Only route a game request to Linux when the wrapper has found
+        // an executable client in its configured companion directory.
+        if (!bridge.empty() && (!play || !setting(L"OPENBHD_LINUX_CLIENT").empty())) {
+            auto temp = bridge.parent_path() / L"pending";
+            string request = play ? (id == Enhanced ? "enhanced" : "classic")
+                                  : (server ? "server" : "editor");
+            if (hasGame)
+                request += "\n" + game.u8string();
+            writeFile(temp, request);
+            fs::rename(temp, bridge);
+            setStatus(play ? L"Starting Linux client." :
+                      server ? L"Starting dedicated server console." : L"Starting mission editor.");
+            return;
+        }
         if (id == Classic || id == Enhanced) {
             auto exe = root / L"dist/native/BHD64.exe";
             check(existsFile(exe), L"Build the client first. Expected " + exe.wstring());
             process(exe, (id == Enhanced ? L"--enhanced \"" : L"\"") + game.wstring() + L"\"",
                     exe.parent_path());
         } else {
-            auto bridge = setting(L"OPENBHD_BRIDGE");
-            if (!bridge.empty()) {
-                // The Linux wrapper accepts only these two actions.
-                auto temp = bridge.parent_path() / L"pending";
-                string request = server ? "server" : "editor";
-                if (hasGame)
-                    request += "\n" + game.u8string();
-                writeFile(temp, request);
-                fs::rename(temp, bridge);
-                setStatus(server ? L"Starting dedicated server console." : L"Starting mission editor.");
-                return;
-            }
             auto script = root / (server ? L"server.py" : L"editor/editor.py");
             check(existsFile(script), L"Companion missing. Expected " + script.wstring());
             auto py = setting(L"OPENBHD_PY");
