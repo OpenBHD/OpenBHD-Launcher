@@ -8,7 +8,9 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 
 ## Native Linux
 
-Install GTK 3 and PyGObject. On Ubuntu, run
+![Native Linux launcher with mission selection](screenshots/linux.webp)
+
+Install GTK 3 and PyGObject. On Ubuntu 26.04, run
 
 ```sh
 sudo apt install python3-gi gir1.2-gtk-3.0 librsvg2-common gir1.2-ayatanaappindicator3-0.1
@@ -16,6 +18,8 @@ python3 launch.py
 ```
 
 Select the game folder and choose a mission. Use **Play Classic** or **Play Enhanced** to start the native Linux client. **Host co-op** starts a two to four player session. To join, enter the host's LAN IPv4 address and click **Join LAN**. Use matching builds on a trusted network.
+
+Choose **Desktop** for fullscreen or select a window size. F11 switches between the two. **Mods** uses the same settings as the Windows launcher. **LAN servers** lists retail co-op sessions. To join, select a server, choose **Join retail** and finish in the game's LAN menu. The retail actions need Wine and a matching build of OpenBHD.exe. Native OpenBHD games use **Missions**.
 
 GTK selects Wayland or X11 automatically. Set `GDK_BACKEND=wayland` or `GDK_BACKEND=x11` to override it. **Minimize** requests normal desktop minimization. **Hide to tray** becomes available when an AppIndicator host connects. Restore the window from the tray menu or run the launcher again. Settings live in `~/.config/openbhd/launcher.json`.
 
@@ -67,6 +71,8 @@ Allow 3 GB of free space for a modified session. Modified sessions keep their ow
 ## Tests
 
 Run `python3 -B -m unittest test_linux` on a private Linux display, `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
+
+The GTK menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Run the tool from a scratch directory and convert the generated PPM with `magick menu.ppm -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
 
 ## Credits
 

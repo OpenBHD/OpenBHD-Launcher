@@ -58,6 +58,13 @@ struct Notice {
     wstring message;
 };
 void notify(int value, const wstring &message) {
+    if (!window) {
+        if (value == -2) {
+            failed = true;
+            MessageBoxW(nullptr, message.c_str(), L"OpenBHD", MB_OK | MB_ICONERROR);
+        }
+        return;
+    }
     auto note = new Notice{value, message};
     if (!PostMessageW(window, Update, 0, (LPARAM)note))
         delete note;
@@ -429,9 +436,51 @@ path findGame() {
             return p;
     return {};
 }
+// The native desktop uses the same validation, installer and temporary overlay as Win32.
+int retail(const wstring &commandName, const path &game) {
+    int action = commandName == L"play" ? Host : commandName == L"join" ? Join :
+                 commandName == L"install" ? Install : 0;
+    if (!action || !game.is_absolute() || !existsFile(game / L"dfbhd.exe"))
+        return 2;
+    try {
+        const auto coop = game / L"CampaignCoop";
+        const bool existing = existsFile(coop / L"LAN/dfbhd.exe");
+        auto list = mods::catalog(game);
+        if (action == Join && !list[0].enabled)
+            return 2;
+        bool upgrade = action == Install && existing && !currentCampaign(coop);
+        if (upgrade && MessageBoxW(nullptr, L"Rebuild Campaign Co-op? Close the game first. "
+                                   L"Setup backs up the old folder beside CampaignCoop.",
+                                   L"Update Campaign Co-op", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
+            return 3;
+        const auto file = game / L"BHDMods/resolution.txt";
+        string key;
+        if (existsFile(file)) {
+            mods::ordinary(file);
+            std::ifstream(file) >> key;
+        }
+        auto size = vulkan::mode(vulkan::modes(vulkan::desktop()), key).size;
+        work(action, game, existing, upgrade, list, std::nullopt, size);
+        return failed ? 1 : 0;
+    } catch (...) {
+        return 2;
+    }
+}
+
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
+    int argc = 0;
+    auto args = CommandLineToArgvW(GetCommandLineW(), &argc);
+    bool bridge = args && argc > 1 && wstring(args[1]) == L"--retail";
+    wstring action, directory;
+    if (bridge && argc == 4) {
+        action = args[2];
+        directory = args[3];
+    }
+    LocalFree(args);
     auto lock = CreateMutexW(nullptr, TRUE, L"Local\\OpenBHDLauncher");
     if (!lock || GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (bridge)
+            return 4;
         auto other = FindWindowW(L"OpenBHDLauncher", nullptr);
         if (other) {
             ShowWindow(other, SW_RESTORE);
@@ -442,6 +491,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
     wchar_t location[4096]{};
     GetModuleFileNameW(nullptr, location, 4096);
     self = location;
+    if (bridge)
+        return retail(action, directory);
     SetProcessDPIAware();
     HDC dc = GetDC(nullptr);
     dpi = GetDeviceCaps(dc, LOGPIXELSY);

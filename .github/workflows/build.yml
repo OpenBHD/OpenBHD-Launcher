@@ -31,9 +31,11 @@ jobs:
           dbus-run-session -- xvfb-run -a /usr/bin/python3 -B -m unittest test_linux
           xvfb-run -a /usr/bin/python3 -B test_tray.py
       - name: Test launch requests
-        run: python3 -B -m unittest test_launch
+        run: python3 -B -m unittest test_launch test_lan_browser
       - name: Build and run Win32 tests on an isolated display
         env:
           CXX: x86_64-w64-mingw32-g++-posix
           WINEDEBUG: -all
-        run: xvfb-run -a sh build.sh --test
+        run: |
+          xvfb-run -a sh build.sh --test
+          OPENBHD_WINE_TEST=1 xvfb-run -a python3 -B -m unittest test_retail_mods
