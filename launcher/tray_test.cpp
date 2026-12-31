@@ -15,11 +15,31 @@ static PROCESS_INFORMATION start() {
     return process;
 }
 
+// Wine can enter its first idle state before ShowWindow, including while
+// registering shell callbacks. Wait for the actual launcher and its controls.
+static HWND waitForLauncher(const PROCESS_INFORMATION &process) {
+    auto deadline = GetTickCount64() + 15000;
+    do {
+        auto w = FindWindowW(L"OpenBHDLauncher", nullptr);
+        DWORD owner = 0;
+        if (w && GetWindowThreadProcessId(w, &owner) && owner == process.dwProcessId &&
+            IsWindowVisible(w) && GetDlgItem(w, 29))
+            return w;
+        if (WaitForSingleObject(process.hProcess, 25) != WAIT_TIMEOUT) {
+            DWORD code = 0;
+            GetExitCodeProcess(process.hProcess, &code);
+            std::fprintf(stderr, "Launcher exited before its window was ready (code %lu).\n", code);
+            return nullptr;
+        }
+    } while (GetTickCount64() < deadline);
+    std::fprintf(stderr, "Timed out waiting for the launcher window and tray button.\n");
+    return nullptr;
+}
+
 int main() {
     assert(!FindWindowW(L"OpenBHDLauncher", nullptr));
     auto first = start();
-    assert(WaitForInputIdle(first.hProcess, 15000) == 0);
-    auto w = FindWindowW(L"OpenBHDLauncher", nullptr);
+    auto w = waitForLauncher(first);
     assert(w && IsWindowVisible(w));
     auto hide = [&] {
         SendMessageW(GetDlgItem(w, 29), BM_CLICK, 0, 0);
