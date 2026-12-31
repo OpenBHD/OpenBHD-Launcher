@@ -41,7 +41,6 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           xvfb-run -a sh -ec '
             wineboot --init
-            wineserver -w
             sh build.sh --test
             OPENBHD_WINE_TEST=1 python3 -B -m unittest -v test_retail_mods
           '
