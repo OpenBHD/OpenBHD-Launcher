@@ -1,0 +1,31 @@
+name: Build and test
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install MinGW and Wine
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y g++-mingw-w64-x86-64-posix wine wine64 xauth xvfb
+      - name: Test launch requests
+        run: python3 -B -m unittest test_launch
+      - name: Build and run Win32 tests on an isolated display
+        env:
+          CXX: x86_64-w64-mingw32-g++-posix
+          WINEDEBUG: -all
+        run: xvfb-run -a sh build.sh --test

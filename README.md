@@ -1,0 +1,56 @@
+# OpenBHD Launcher
+
+[![Build and test](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml/badge.svg)](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/build.yml)
+
+A Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* and [OpenBHD](https://github.com/OpenBHD/OpenBHD). Runs on Linux with Wine. You need an installed copy of the game.
+
+![Launcher with the optional Vulkan renderer](screenshots/launcher.webp)
+
+## Build
+
+On Ubuntu 24.04, run
+
+```sh
+sudo apt install git g++-mingw-w64-x86-64-posix python3 wine wine64
+git clone https://github.com/OpenBHD/OpenBHD-Launcher.git
+cd OpenBHD-Launcher
+CXX=x86_64-w64-mingw32-g++-posix sh build.sh
+```
+
+For Vulkan support, build [OpenBHD Renderer](https://github.com/OpenBHD/OpenBHD-Renderer) separately and rebuild the launcher with its output folder.
+
+```sh
+BHD_DXVK="$PWD/../OpenBHD-Renderer/dist" CXX=x86_64-w64-mingw32-g++-posix sh build.sh
+```
+
+## Start
+
+On Windows, open the built `OpenBHD.exe`. Install Python 3 with the Python launcher to use the editor or server. On Linux, run `python3 launch.py` so Wine can open the native Python tools. Select the original `dfbhd.exe` with **Browse**.
+
+Keep the following checkouts next to each other. Each companion needs its own build and dependencies.
+
+| Folder | Purpose |
+| --- | --- |
+| OpenBHD-Launcher | Launcher executable and Linux startup script |
+| [OpenBHD](https://github.com/OpenBHD/OpenBHD) | Classic and enhanced 64-bit client, mission editor |
+| [OpenBHD-Server](https://github.com/OpenBHD/OpenBHD-Server) | Dedicated server and administration console |
+
+For other layouts, set `OPENBHD_ROOT` and `OPENBHD_SERVER` to the absolute paths of the respective checkouts. Windows users can set `OPENBHD_PY` to the full path of a trusted Python executable.
+
+**Play Classic** and **Play Enhanced** start the 64-bit client. **Mission Editor** opens the local editor. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
+
+## Retail game
+
+The left panel manages the original game. **Campaign Co-op** targets Team Sabre 1.4.0.20. Install it to a separate working copy with **Install Co-op**. Uncheck it to play normally. **LAN Servers** searches for retail co-op sessions over UDP port 17479. Finish joining from the game's LAN menu. Native OpenBHD multiplayer uses a different protocol.
+
+To install a data mod, open **Mod Folder**, create a folder such as `Desert Maps/Files`, add loose data files and click **Refresh**. Click a row to enable or disable it. Avoid duplicate filenames. Executables, DLLs, links and nested folders are rejected. See [supported extensions](launcher/mods.hpp).
+
+Allow 3 GB of free space for a modified session. Modified sessions keep their own settings and saves under `BHDMods`. If a session crashes, check any remaining `Run-` directory for unsaved profiles before removing it.
+
+## Tests
+
+Run `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
+
+## Credits
+
+The helicopter drawing follows the [U.S. Army UH-60A three-view](https://commons.wikimedia.org/wiki/File:Sikorsky_UH-60A_Black_Hawk_3-view_line_drawing.png). The [MIT license](LICENSE) covers this project's code. Game content and third-party components retain their own licenses.

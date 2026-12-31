@@ -1,0 +1,11 @@
+1 ICON "coop.ico"
+101 RCDATA "Spectator.html"
+102 RCDATA "spectator.js"
+#ifdef RENDERER
+105 RCDATA "d3d8.dll"
+106 RCDATA "d3d9.dll"
+107 RCDATA "DXVK-LICENSE.txt"
+108 RCDATA "BHDRender64.exe"
+109 RCDATA "BHDRender64.dll"
+#endif
+#include "bundle.rc"

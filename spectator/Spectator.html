@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BHD Squad Spectator</title>
+<style>
+*{box-sizing:border-box}body{background:#111512;color:#eff2e7;font:16px/1.45 system-ui;margin:0}main{max-width:1050px;margin:3vh auto;padding:16px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 10px}header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}section{background:#1e2520;padding:18px;border:1px solid #384337;border-radius:9px}p{color:#c5cebe}button,input,textarea{border:1px solid #596653;border-radius:5px;background:#293327;color:inherit;font:inherit;padding:9px 12px;max-width:100%}button{cursor:pointer}button:hover,button:focus{border-color:#dcf597}button:disabled{opacity:.45;cursor:default}.go,button[aria-pressed=true]{background:#c9df86;color:#162109;font-weight:650}strong{color:#d7efab}video{display:block;width:100%;background:#080b08;aspect-ratio:16/9;object-fit:contain}#stage{position:relative;margin-bottom:12px}#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:2em;color:#c5cebe}#empty[hidden]{display:none}#notice{min-height:1.5em;color:#ffdb92}textarea{width:100%;height:55px;font:13px monospace;resize:vertical;display:block;margin:8px 0}#cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}summary{cursor:pointer}#preview{max-width:220px;aspect-ratio:4/3;margin:10px 0}small{color:#bcc5b7}input{width:170px}
+</style>
+<main><header><h1>Squad spectator</h1><nav><button id="previous">← Previous</button><button id="next">Next →</button><button id="pin">Picture in picture</button></nav></header>
+<div id="stage"><video id="view" autoplay muted playsinline></video><div id="empty">Waiting for a live teammate</div></div>
+<nav><strong id="watch">No live feeds</strong><button id="down" aria-pressed="false">I'm down</button><button id="up">Back in play</button><button id="leave">Disconnect all</button></nav>
+<label><input id="automatic" type="checkbox"> Watch teammates automatically on the medic screen (English 4:3 only)</label>
+<p id="notice" role="status"></p>
+<section><h2>Your game window</h2><nav><input id="name" placeholder="Callsign" maxlength="20" aria-label="Callsign"><button id="share" class="go">Choose game window</button><button id="stop">Stop sharing</button></nav>
+<p>Choose only the Delta Force window. Check the preview before pairing. No microphone or game audio is sent. Stop sharing before leaving the game.</p>
+<video id="preview" autoplay muted playsinline hidden style="display:none"></video>
+<details open><summary>Pair with a teammate</summary>
+<ol><li>Both players select their game window. In a free slot, click <b>Create offer</b> and send the code privately.</li>
+<li>Your teammate pastes the code into a free slot, clicks <b>Apply code</b> and sends the new code back.</li>
+<li>Paste their reply over your original offer and click <b>Apply code</b>. Repeat for each teammate.</li></ol>
+<p>Only pair with people you trust. They receive your video while you play, even when the viewer hides it.</p>
+<p>Select <b>I'm down</b> to pause sharing and watch teammates. Use the arrows to switch. After a revive or respawn, select <b>Back in play</b> to resume sharing.</p></details></section>
+<p>Keep this tab open during the match.</p><div id="cards"></div></main>
+<script src="spectator.js"></script></html>

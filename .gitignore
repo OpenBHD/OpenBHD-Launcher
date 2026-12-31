@@ -1,0 +1,11 @@
+*.exe
+*.dll
+*.o
+*.pyc
+__pycache__/
+*.pff
+*.PFF
+*.sav
+*.log
+*.zip
+*.env

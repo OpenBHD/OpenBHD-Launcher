@@ -1,0 +1,56 @@
+"""Start the Win32 launcher under Wine and dispatch local tools on Linux."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+
+
+def winepath(mode, path):
+    return subprocess.check_output(["winepath", mode, str(path)], text=True).rstrip("\n")
+
+
+def dispatch(request, engine, server):
+    if request == "server":
+        return [sys.executable, str(server / "server.py")]
+    action, sep, game = request.partition("\n")
+    if action in ("editor", "server") and sep and len(game) >= 3 and game[1:3] == ":\\" and "\n" not in game:
+        folder = Path(winepath("-u", game))
+        if folder.is_absolute() and (folder / "dfbhd.exe").is_file():
+            if action == "server":
+                return [sys.executable, str(server / "server.py"), "--game", str(folder)]
+            return [sys.executable, str(engine / "editor/editor.py"), str(folder)]
+    raise ValueError("Invalid launcher request")
+
+
+def main():
+    engine = Path(os.getenv("OPENBHD_ROOT", HERE.parent / "OpenBHD")).resolve()
+    server = Path(os.getenv("OPENBHD_SERVER", HERE.parent / "OpenBHD-Server")).resolve()
+    with TemporaryDirectory(prefix="openbhd-") as tmp:
+        bridge = Path(tmp) / "request"
+        env = dict(os.environ, OPENBHD_BRIDGE=winepath("-w", bridge),
+                   OPENBHD_ROOT=winepath("-w", engine))
+        args = ["wine", str(HERE / "OpenBHD.exe")]
+        if len(sys.argv) > 1:
+            args.append(winepath("-w", Path(sys.argv[1]).resolve()))
+        process = subprocess.Popen(args, env=env)
+        children = []
+        while process.poll() is None or bridge.is_file():
+            children = [p for p in children if p.poll() is None]
+            if bridge.is_file():
+                try:
+                    request = bridge.read_text(encoding="utf-8")
+                    bridge.unlink()
+                    command = dispatch(request, engine, server)
+                    children.append(subprocess.Popen(command, cwd=Path(command[1]).parent))
+                except (ValueError, OSError, subprocess.SubprocessError) as error:
+                    print(error, file=sys.stderr)
+            time.sleep(0.15)
+        return process.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

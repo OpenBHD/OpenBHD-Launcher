@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
+src=$root/launcher
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+flags=''
+if [ -n "${BHD_DXVK:-}" ]; then
+    for file in d3d8.dll d3d9.dll DXVK-LICENSE.txt BHDRender64.exe BHDRender64.dll; do
+        test -s "$BHD_DXVK/$file" || { echo "Missing $file" >&2; exit 1; }
+        cp "$BHD_DXVK/$file" "$out/"
+    done
+    flags=-DRENDERER
+fi
+cd "$out"
+cp "$src/recipe.h" "$root"/spectator/* .
+python3 -B "$src/icon.py"
+mkdir mods
+python3 -B "$src/bundle.py" mods
+x86_64-w64-mingw32-windres $flags "$src/launcher.rc" -I . -O coff -o resources.o
+compile() {
+    "${CXX:-x86_64-w64-mingw32-g++}" -std=c++17 -Wall -Wextra -Werror -O2 -s -static \
+        -DUNICODE -D_UNICODE -I . -Wl,--no-insert-timestamp,--dynamicbase,--high-entropy-va,--nxcompat \
+        "$@" -lbcrypt -lcomdlg32 -lshell32 -lgdi32 -ladvapi32 -lws2_32
+}
+compile -municode -mwindows "$src/launcher.cpp" resources.o -o OpenBHD.exe
+if [ "${1:-}" = "--test" ]; then
+    # Resource tests only use a signature marker, never execute the fixtures.
+    for file in d3d8.dll d3d9.dll DXVK-LICENSE.txt BHDRender64.exe BHDRender64.dll; do
+        printf 'MZfixture' > "$file"
+    done
+    mkdir -p fixtures/BuiltIn/Files
+    printf 'embedded' >fixtures/BuiltIn/Files/briefing.txt
+    python3 -B "$src/bundle.py" fixtures
+    x86_64-w64-mingw32-windres -DRENDERER "$src/launcher.rc" -I . -O coff -o fixture.o
+    compile "$src/test.cpp" fixture.o -o test.exe
+    wine test.exe
+fi
+cp OpenBHD.exe "$root/OpenBHD.exe"
