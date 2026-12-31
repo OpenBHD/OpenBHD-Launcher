@@ -1,0 +1,21 @@
+FROM docker.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS builder
+RUN apt-get -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends \
+    g++-mingw-w64-x86-64-posix python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && install -d -o 10001 -g 10001 /build
+WORKDIR /build
+COPY build.sh test_launch.py test_lan_browser.py test_retail_mods.py ./
+COPY launcher/ launcher/
+COPY spectator/ spectator/
+COPY launch.py linux_launcher.py panel.py retail_mods.py lan_browser.py install_desktop.py ./
+COPY openbhd.svg menu.css menu.png LICENSE README.md ./
+USER 10001:10001
+ENV HOME=/build CXX=x86_64-w64-mingw32-g++-posix
+RUN sh build.sh \
+    && python3 -B -m unittest test_launch test_lan_browser test_retail_mods \
+    && mkdir out \
+    && cp OpenBHD.exe Borderless.exe launch.py linux_launcher.py panel.py retail_mods.py \
+        lan_browser.py install_desktop.py openbhd.svg menu.css menu.png LICENSE README.md out/
+
+FROM scratch AS export
+COPY --from=builder /build/out/ /

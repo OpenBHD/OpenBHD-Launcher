@@ -6,6 +6,12 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 
 ![Launcher with the optional Vulkan renderer](screenshots/launcher.webp)
 
+## Docker and nightly builds
+
+[Build with Docker](DOCKER.md) or download a [nightly build](https://github.com/OpenBHD/OpenBHD-Launcher/actions/workflows/nightly.yml). Sign in to GitHub, open the latest run with a successful **build** job and download the artifact. Extract it and verify the files with `sha256sum -c SHA256SUMS`.
+
+The nightly job checks `master` daily. Changes to the build container or nightly workflow trigger an immediate check. A commit that already built successfully is skipped. Failed builds retry on the next check. Artifacts expire after 14 days.
+
 ## Native Linux
 
 ![Native Linux launcher with mission selection](screenshots/linux.webp)
