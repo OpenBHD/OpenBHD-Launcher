@@ -14,9 +14,9 @@ if [ -n "${BHD_DXVK:-}" ]; then
 fi
 cd "$out"
 cp "$src/recipe.h" "$root"/spectator/* .
-python3 -B "$src/icon.py"
+"${HOST_CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$src/resources.cpp" -lcrypto -o resources
 mkdir mods
-python3 -B "$src/bundle.py" mods
+./resources mods "$src/mods.hpp"
 x86_64-w64-mingw32-windres $flags "$src/launcher.rc" -I . -O coff -o resources.o
 compile() {
     "${CXX:-x86_64-w64-mingw32-g++}" -std=c++17 -Wall -Wextra -Werror -O2 -s -static \
@@ -32,10 +32,15 @@ if [ "${1:-}" = "--test" ]; then
     done
     mkdir -p fixtures/BuiltIn/Files
     printf 'embedded' >fixtures/BuiltIn/Files/briefing.txt
-    python3 -B "$src/bundle.py" fixtures
+    ./resources fixtures "$src/mods.hpp"
     x86_64-w64-mingw32-windres -DRENDERER "$src/launcher.rc" -I . -O coff -o fixture.o
     compile "$src/test.cpp" fixture.o -o test.exe
     wine test.exe
     wine Borderless.exe --test
+    # This test starts a real launcher. Use only on a private display.
+    if [ "${OPENBHD_TRAY_TEST:-0}" = 1 ]; then
+        compile "$src/tray_test.cpp" -o tray_test.exe
+        timeout 60 wine tray_test.exe
+    fi
 fi
 cp OpenBHD.exe Borderless.exe "$root/"

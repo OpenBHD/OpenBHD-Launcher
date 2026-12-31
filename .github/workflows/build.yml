@@ -22,25 +22,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install MinGW and Wine
+      - name: Install build and desktop test dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y g++-mingw-w64-x86-64-posix wine wine64 xauth xvfb python3-gi gir1.2-gtk-3.0 librsvg2-common gir1.2-ayatanaappindicator3-0.1 dbus-daemon python3-dbus
-      - name: Test GTK launcher on a private display
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install --no-install-recommends -y \
+            g++ g++-mingw-w64-x86-64-posix pkg-config libssl-dev libjson-c-dev libpng-dev \
+            libfreetype-dev libfontconfig-dev libsystemd-dev libx11-dev libwayland-dev \
+            wayland-protocols libxkbcommon-dev dbus-daemon fonts-liberation \
+            wine wine64 xauth xvfb desktop-file-utils
+      - name: Build Linux and test on a private display
         run: |
-          dbus-run-session -- xvfb-run -a /usr/bin/python3 -B -m unittest test_linux
-          xvfb-run -a /usr/bin/python3 -B test_tray.py
-      - name: Test launch requests
-        run: python3 -B -m unittest test_launch test_lan_browser
-      - name: Build and run Win32 tests on an isolated display
+          sh build_linux.sh --test
+          export XDG_DATA_HOME="$RUNNER_TEMP/data" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
+          ./OpenBHD --install
+          entry="$XDG_DATA_HOME/applications/org.openbhd.Launcher.desktop"
+          desktop-file-validate "$entry"
+          cmp openbhd.svg "$XDG_DATA_HOME/icons/hicolor/scalable/apps/openbhd.svg"
+          ./OpenBHD --remove
+          test ! -e "$entry"
+          dbus-run-session -- xvfb-run -a ./OpenBHD --smoke-test --x11
+      - name: Build Windows and verify retail overlays with Wine
         env:
           CXX: x86_64-w64-mingw32-g++-posix
+          HOST_CXX: g++
           WINEDEBUG: -all
         run: |
           export WINEPREFIX="$RUNNER_TEMP/wine"
           export TMPDIR="$RUNNER_TEMP"
+          export OPENBHD_WINE_STUB="$RUNNER_TEMP/dfbhd.exe"
+          "$CXX" -static -x c++ -o "$OPENBHD_WINE_STUB" - <<'CPP'
+          #include <fstream>
+          int main() {
+              std::ofstream("probe.sav") << std::ifstream("shade.txt").rdbuf();
+          }
+          CPP
+          "$HOST_CXX" -std=c++17 -pthread linux/retail.cpp linux/test_retail.cpp -o test_retail
           xvfb-run -a sh -ec '
             wineboot --init
-            sh build.sh --test
-            OPENBHD_WINE_TEST=1 python3 -B -m unittest -v test_retail_mods
+            OPENBHD_TRAY_TEST=1 sh build.sh --test
+            timeout 90 ./test_retail
           '

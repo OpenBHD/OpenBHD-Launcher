@@ -1,21 +1,24 @@
 FROM docker.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS builder
 RUN apt-get -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends \
-    g++-mingw-w64-x86-64-posix python3 \
+    g++ g++-mingw-w64-x86-64-posix pkg-config libssl-dev libjson-c-dev libpng-dev \
+    libfreetype-dev libfontconfig-dev libsystemd-dev libx11-dev libwayland-dev \
+    wayland-protocols libxkbcommon-dev dbus-daemon fonts-liberation \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o 10001 -g 10001 /build
 WORKDIR /build
-COPY build.sh test_launch.py test_lan_browser.py test_retail_mods.py ./
+# The session bus resolves its caller through the local account database.
+RUN groupadd --gid 10001 builder \
+    && useradd --uid 10001 --gid 10001 --home-dir /build --no-create-home --shell /usr/sbin/nologin builder
+COPY build.sh build_linux.sh openbhd.svg menu.png LICENSE README.md ./
 COPY launcher/ launcher/
 COPY spectator/ spectator/
-COPY launch.py linux_launcher.py panel.py retail_mods.py lan_browser.py install_desktop.py ./
-COPY openbhd.svg menu.css menu.png LICENSE README.md ./
+COPY linux/ linux/
 USER 10001:10001
-ENV HOME=/build CXX=x86_64-w64-mingw32-g++-posix
-RUN sh build.sh \
-    && python3 -B -m unittest test_launch test_lan_browser test_retail_mods \
+ENV HOME=/build
+RUN sh build_linux.sh --test \
+    && CXX=x86_64-w64-mingw32-g++-posix HOST_CXX=g++ sh build.sh \
     && mkdir out \
-    && cp OpenBHD.exe Borderless.exe launch.py linux_launcher.py panel.py retail_mods.py \
-        lan_browser.py install_desktop.py openbhd.svg menu.css menu.png LICENSE README.md out/
+    && cp OpenBHD OpenBHD.exe Borderless.exe openbhd.svg menu.png LICENSE README.md out/
 
 FROM scratch AS export
 COPY --from=builder /build/out/ /

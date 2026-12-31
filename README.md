@@ -16,27 +16,35 @@ The nightly job checks `master` daily. Changes to the build container or nightly
 
 ![Native Linux launcher with mission selection](screenshots/linux.webp)
 
-Install GTK 3 and PyGObject. On Ubuntu 26.04, run
+The C++ launcher draws its own controls and connects directly to Wayland or X11. Windows uses Win32. Both launchers work without Python or a GUI toolkit.
+
+For a nightly build, extract the archive and run `./OpenBHD`. Keep `menu.png` and `openbhd.svg` alongside the executable.
+
+To build from source on Ubuntu 26.04, run these commands in the launcher checkout.
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-3.0 librsvg2-common gir1.2-ayatanaappindicator3-0.1
-python3 launch.py
+sudo apt install g++ pkg-config libx11-dev libwayland-dev wayland-protocols libxkbcommon-dev \
+  libfontconfig-dev libfreetype-dev libpng-dev libsystemd-dev libjson-c-dev fonts-liberation
+sh build_linux.sh
+./OpenBHD
 ```
 
 Select the game folder and choose a mission. Use **Play Classic** or **Play Enhanced** to start the native Linux client. **Host co-op** starts a two to four player session. To join, enter the host's LAN IPv4 address and click **Join LAN**. Use matching builds on a trusted network.
 
 Choose **Desktop** for fullscreen or select a window size. F11 switches between the two. **Mods** uses the same settings as the Windows launcher. **LAN servers** lists retail co-op sessions. To join, select a server, choose **Join retail** and finish in the game's LAN menu. The retail actions need Wine and a matching build of OpenBHD.exe. Native OpenBHD games use **Missions**.
 
-GTK selects Wayland or X11 automatically. Set `GDK_BACKEND=wayland` or `GDK_BACKEND=x11` to override it. **Minimize** requests normal desktop minimization. **Hide to tray** becomes available when an AppIndicator host connects. Restore the window from the tray menu or run the launcher again. Settings live in `~/.config/openbhd/launcher.json`.
+Run `./OpenBHD --install` to register the desktop icon and application menu entry. Repeat after moving the folder. Use `./OpenBHD --remove` to unregister. Settings stay in `~/.config/openbhd/launcher.json`.
 
-Run `python3 install_desktop.py` to register this checkout in the applications menu. Repeat after moving it. Use `python3 install_desktop.py --remove` to unregister.
+The launcher prefers Wayland when available. Use `--x11` or `--wayland` to choose a backend. **Browse** uses the desktop file chooser when available and a built-in folder list otherwise. **Hide to tray** requires a desktop with a status icon host. Restore from the tray or start the launcher again.
+
+Use **Tab** to move between controls. **Up**, **Down**, **Page Up** and **Page Down** select missions. **Enter** activates the selection and **F5** refreshes the list. **Ctrl+A** and **Ctrl+V** work in text fields.
 
 ## Build the Windows launcher
 
 On Ubuntu 26.04, run
 
 ```sh
-sudo apt install git g++-mingw-w64-x86-64-posix python3 wine wine64
+sudo apt install git g++ libssl-dev g++-mingw-w64-x86-64-posix wine wine64
 git clone https://github.com/OpenBHD/OpenBHD-Launcher.git
 cd OpenBHD-Launcher
 CXX=x86_64-w64-mingw32-g++-posix sh build.sh
@@ -50,13 +58,13 @@ BHD_DXVK="$PWD/../OpenBHD-Renderer/dist" CXX=x86_64-w64-mingw32-g++-posix sh bui
 
 ## Start
 
-On Windows, open the built `OpenBHD.exe`. Install Python 3 with the Python launcher to use the editor or server. For retail mods on Linux, build the Windows launcher and run `python3 launch.py --wine`. Select the original `dfbhd.exe` with **Browse**.
+On Windows, open `OpenBHD.exe`. Use **Hide to tray** to keep it in the notification area. Restore it from the tray menu or launch it again. The separate editor and server console still require their own Python 3 installations. For retail mods on Linux, build the Windows launcher and run `./OpenBHD --wine`. Select the original `dfbhd.exe` with **Browse**.
 
 Keep the following checkouts next to each other. Each companion needs its own build and dependencies.
 
 | Folder | Purpose |
 | --- | --- |
-| OpenBHD-Launcher | Launcher executable and Linux startup script |
+| OpenBHD-Launcher | Native launcher binaries and menu artwork |
 | [OpenBHD](https://github.com/OpenBHD/OpenBHD) | Classic and enhanced 64-bit client, mission editor |
 | [OpenBHD-Server](https://github.com/OpenBHD/OpenBHD-Server) | Dedicated server and administration console |
 
@@ -76,9 +84,9 @@ Allow 3 GB of free space for a modified session. Modified sessions keep their ow
 
 ## Tests
 
-Run `python3 -B -m unittest test_linux` on a private Linux display, `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh --test` with Wine and a display for the Win32 tests. These use synthetic fixtures. They do not start the game.
+Run `sh build_linux.sh --test` with `dbus-daemon` installed for launch commands, settings, retail mods, LAN discovery, tray integration and Wine dispatch. Run `sh build.sh --test` under Wine on a private display for the Windows tests. Neither suite needs game files.
 
-The GTK menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Pipe the binary PPM directly into ImageMagick from Command Prompt with `menu_art.exe | magick ppm:- -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
+The Linux menu uses the same procedural backdrop as Win32. To refresh it after changing `launcher/menu.hpp`, compile `tools/menu_art.cpp` with MinGW and link `gdi32`. Pipe the binary PPM directly into ImageMagick from Command Prompt with `menu_art.exe | magick ppm:- -resize 952x610 -strip -colors 256 PNG8:menu.png`. Copy only menu.png into the launcher source directory.
 
 ## Credits
 

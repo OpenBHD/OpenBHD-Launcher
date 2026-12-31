@@ -2,6 +2,7 @@
 #include "mods.hpp"
 #include "install.hpp"
 #include "menu.hpp"
+#include "tray.hpp"
 #include <commdlg.h>
 #include <shellapi.h>
 #include <thread>
@@ -10,8 +11,9 @@
 
 constexpr int Browse = 10, Install = 11, Host = 12, Join = 13, Viewer = 14, Location = 15, Quit = 16,
               Minimize = 17, Library = 18, Servers = 19, Manage = 20, Reload = 21, Rows = 22, Releases = 23, Resolution = 24,
-              Classic = 25, Enhanced = 26, Editor = 27, Dedicated = 28;
+              Classic = 25, Enhanced = 26, Editor = 27, Dedicated = 28, HideTray = 29;
 constexpr UINT Update = WM_APP + 1;
+LauncherTray tray;
 constexpr COLORREF bg = RGB(22, 27, 29), panel = RGB(29, 32, 12), edge = RGB(148, 122, 61),
                    accent = RGB(243, 182, 80), white = RGB(242, 245, 237), dim = RGB(225, 215, 177),
                    green = RGB(244, 213, 134);
@@ -137,6 +139,11 @@ void command(int id) {
         constexpr auto url = L"https://github.com/OpenBHD/OpenBHD-Launcher/releases";
         if ((INT_PTR)ShellExecuteW(window, L"open", url, nullptr, nullptr, SW_SHOWNORMAL) <= 32)
             MessageBoxW(window, url, L"Download the latest launcher", MB_OK);
+        return;
+    }
+    if (id == HideTray) {
+        if (!tray.hide(window))
+            setStatus(L"The notification area is unavailable. Use Minimize instead.", true);
         return;
     }
     if (id == Minimize) {
@@ -323,7 +330,19 @@ void drawButton(const DRAWITEMSTRUCT &b) {
     }
 }
 LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    if (tray.taskbarCreated && msg == tray.taskbarCreated) {
+        tray.restart();
+        return 0;
+    }
     switch (msg) {
+    case LauncherTray::callback:
+        tray.event(wp, lp, busy);
+        return 0;
+    case WM_WINDOWPOSCHANGED:
+        // A second launch restores the existing window directly.
+        if (reinterpret_cast<const WINDOWPOS *>(lp)->flags & SWP_SHOWWINDOW)
+            tray.remove();
+        break;
     case WM_NCHITTEST: {
         LRESULT hit = DefWindowProcW(w, msg, wp, lp);
         POINT pt{short(LOWORD(lp)), short(HIWORD(lp))};
@@ -406,6 +425,7 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(w);
         return 0;
     case WM_DESTROY:
+        tray.remove();
         PostQuitMessage(0);
         return 0;
     }
@@ -550,6 +570,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int show) {
     button(Enhanced, L"PLAY ENHANCED", 728, 229, 195, 40);
     button(Editor, L"MISSION EDITOR", 728, 386, 195, 40);
     button(Dedicated, L"DEDICATED SERVER", 728, 434, 195, 40);
+    button(HideTray, L"HIDE TO TRAY", 526, 548, 142, 40);
     button(Minimize, L"MINIMIZE", 728, 548, 94, 40);
     button(Quit, L"EXIT", 831, 548, 92, 40);
     SetWindowTextW(edit, findGame().c_str());

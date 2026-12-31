@@ -74,11 +74,12 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/export"
-          test -s OpenBHD.exe
-          test -s menu.png
-          test -s launch.py
-          test -s linux_launcher.py
-          python3 -B -c 'import ast, pathlib; [ast.parse(f.read_text()) for f in pathlib.Path(".").glob("*.py")]'
+          test -x OpenBHD
+          file OpenBHD | grep 'ELF 64-bit'
+          for binary in OpenBHD.exe Borderless.exe; do
+            file "$binary" | grep 'PE32+.*x86-64'
+          done
+          for asset in openbhd.svg menu.png LICENSE README.md; do test -s "$asset"; done
           mkdir "$RUNNER_TEMP/release"
           zip -qr "$RUNNER_TEMP/release/OpenBHD-Launcher.zip" .
           cd "$RUNNER_TEMP/release"
