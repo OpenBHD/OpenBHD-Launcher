@@ -93,8 +93,8 @@ jobs:
           for target in Linux Windows; do
             folder="$RUNNER_TEMP/$target/OpenBHD-Launcher"
             mkdir -p "$folder"
-            files=(LICENSE README.md menu.png openbhd.svg)
-            if [[ "$target" == Linux ]]; then files+=(OpenBHD); else files+=(OpenBHD.exe Borderless.exe); fi
+            files=(LICENSE README.md menu.png openbhd.svg OpenBHD.exe Borderless.exe)
+            if [[ "$target" == Linux ]]; then files+=(OpenBHD); fi
             for file in "${files[@]}"; do cp "$RUNNER_TEMP/export/$file" "$folder/"; done
             (cd "$RUNNER_TEMP/$target" && zip -0 -X -D -qr "$RUNNER_TEMP/release/OpenBHD-Launcher-$target-x64.zip" OpenBHD-Launcher)
           done
