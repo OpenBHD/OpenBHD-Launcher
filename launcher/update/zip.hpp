@@ -12,6 +12,9 @@
 #include <windows.h>
 #else
 #include <sys/stat.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <cerrno>
 #endif
 
 namespace updates {
@@ -53,6 +56,56 @@ inline bool validName(const string &name) {
     return !(stem.size() == 4 && (stem.substr(0, 3) == "COM" || stem.substr(0, 3) == "LPT") &&
              stem.back() >= '0' && stem.back() <= '9');
 }
+
+// Exclusively create each output, even if its name changed since the directory check.
+class NewFile {
+#ifdef _WIN32
+    HANDLE handle = INVALID_HANDLE_VALUE;
+#else
+    int handle = -1;
+#endif
+  public:
+    explicit NewFile(const path &file) {
+#ifdef _WIN32
+        handle = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                             FILE_ATTRIBUTE_NORMAL, nullptr);
+        insist(handle != INVALID_HANDLE_VALUE, "Cannot create release file.");
+#else
+        handle = ::open(file.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        insist(handle >= 0, "Cannot create release file.");
+#endif
+    }
+    NewFile(const NewFile &) = delete;
+    NewFile &operator=(const NewFile &) = delete;
+    void write(const string &block) {
+#ifdef _WIN32
+        DWORD n = 0;
+        insist(WriteFile(handle, block.data(), DWORD(block.size()), &n, nullptr) && n == block.size(),
+               "Cannot write release file.");
+#else
+        size_t at = 0;
+        while (at < block.size()) {
+            auto n = ::write(handle, block.data() + at, block.size() - at);
+            if (n < 0 && errno == EINTR)
+                continue;
+            insist(n > 0, "Cannot write release file.");
+            at += size_t(n);
+        }
+#endif
+    }
+    bool finish() noexcept {
+#ifdef _WIN32
+        auto old = handle;
+        handle = INVALID_HANDLE_VALUE;
+        return old == INVALID_HANDLE_VALUE || CloseHandle(old);
+#else
+        int old = handle;
+        handle = -1;
+        return old < 0 || ::close(old) == 0;
+#endif
+    }
+    ~NewFile() { finish(); }
+};
 
 // ZIP_STORED only. Match every local header to the central directory in order,
 // allow no extra records, comments, encryption, links, directories or aliases.
@@ -136,17 +189,16 @@ struct Archive {
             insist(names.insert(key).second);
             path dest = destination(stage, relative);
             insist(fs::symlink_status(dest).type() == fs::file_type::not_found);
-            std::ofstream out(dest, std::ios::binary);
+            NewFile out(dest);
             uint32_t checksum = ~0u;
             for (size_t left = size; left;) {
                 auto block = read(data, std::min<size_t>(65536, left));
                 checksum = crc(checksum, block);
-                out.write(block.data(), block.size());
+                out.write(block);
                 left -= block.size();
                 data += block.size();
             }
-            out.close();
-            insist(out && ~checksum == dword(header, 16), "Release ZIP checksum or write failed.");
+            insist(out.finish() && ~checksum == dword(header, 16), "Release ZIP checksum or write failed.");
             ordinary(dest, false);
 #ifndef _WIN32
             bool executable = (mode & 0111) || relative == "OpenBHD" ||

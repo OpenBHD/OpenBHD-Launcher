@@ -143,6 +143,13 @@ static void test(const path &dir) {
         assert(installed(product, home).revision == 3);
     }
 
+    // A pre-existing file must survive even if it appears just before creation.
+    {
+        auto file = dir / "occupied";
+        std::ofstream(file) << "untouched";
+        fails([&] { NewFile ignored(file); });
+        assert(fs::file_size(file) == 9);
+    }
     Fixture bad(Engine);
     bad.tag = "v3.0.0";
     auto reject = [&](string data) {

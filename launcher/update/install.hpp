@@ -130,8 +130,15 @@ struct Stage {
     path dir;
     explicit Stage(const path &root) {
         auto tick = std::chrono::steady_clock::now().time_since_epoch().count();
-        dir = root / (".stage-" + std::to_string(tick));
+        // Pin the validated parent before deriving any download or extraction paths.
+        const auto parent = fs::canonical(root);
+        insist(fs::equivalent(parent, root), "Update directory changed.");
+        dir = parent / (".stage-" + std::to_string(tick));
+#ifdef _WIN32
         insist(fs::create_directory(dir), "Cannot create update staging area.");
+#else
+        insist(::mkdir(dir.c_str(), 0700) == 0, "Cannot create private update staging area.");
+#endif
     }
     Stage(const Stage &) = delete;
     ~Stage() {
