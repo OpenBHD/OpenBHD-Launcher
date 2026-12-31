@@ -1,4 +1,5 @@
 #include "retail.hpp"
+#include "directory.hpp"
 #include <algorithm>
 #include <arpa/inet.h>
 #include <array>
@@ -11,7 +12,6 @@
 #include <set>
 #include <spawn.h>
 #include <stdexcept>
-#include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -80,13 +80,21 @@ void validName(const string &name) {
 }
 
 enum class Setting { Resolution, Enabled };
-std::optional<string> readSettings(const fs::path &base, Setting kind) {
-    const char *name = kind == Setting::Enabled ? "enabled.txt" : "resolution.txt";
-    auto file = base / name;
-    if (!check(file, false))
+const char *settingName(Setting kind) {
+    return kind == Setting::Enabled ? "enabled.txt" : "resolution.txt";
+}
+Directory settings(const fs::path &folder, bool create) {
+    Directory game(folder);
+    if (!game.regular("dfbhd.exe"))
+        throw runtime_error("Choose a folder containing dfbhd.exe.");
+    return game.child("BHDMods", create);
+}
+std::optional<string> readSettings(const fs::path &folder, Setting kind) {
+    auto dir = settings(folder, false);
+    auto name = settingName(kind);
+    if (!dir.regular(name))
         return {};
-    Fd dir(open(base.c_str(), O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY));
-    Fd fd(openat(dir.value, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    Fd fd(openat(dir.get(), name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
     struct stat st{};
     if (fstat(fd.value, &st) || !S_ISREG(st.st_mode))
         throw runtime_error("Invalid mod settings.");
@@ -110,32 +118,10 @@ std::optional<string> readSettings(const fs::path &base, Setting kind) {
     return data;
 }
 
-void save(const fs::path &file, const string &data) {
+void save(const fs::path &folder, Setting kind, const string &data) {
     if (data.size() > maxSettings)
         throw runtime_error("Mod settings exceed 64 KiB.");
-    fs::create_directory(file.parent_path());
-    Fd dir(open(file.parent_path().c_str(), O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC));
-    check(file, false);
-    uint64_t suffix = 0;
-    if (getrandom(&suffix, sizeof suffix, 0) != sizeof suffix)
-        throw runtime_error("Cannot reserve a settings file.");
-    auto temp = ".openbhd-" + std::to_string(suffix);
-    Fd fd(openat(dir.value, temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
-    try {
-        for (size_t i = 0; i < data.size();) {
-            auto n = write(fd.value, data.data() + i, data.size() - i);
-            if (n < 0 && errno == EINTR)
-                continue;
-            if (n <= 0)
-                throw runtime_error("Cannot write mod settings.");
-            i += size_t(n);
-        }
-        if (fsync(fd.value) || renameat(dir.value, temp.c_str(), dir.value, file.filename().c_str()))
-            throw runtime_error("Cannot save mod settings.");
-    } catch (...) {
-        unlinkat(dir.value, temp.c_str(), 0);
-        throw;
-    }
+    settings(folder, true).publish(settingName(kind), data);
 }
 
 fs::path bridge() { return fs::read_symlink("/proc/self/exe").parent_path() / "OpenBHD.exe"; }
@@ -220,7 +206,7 @@ fs::path mod_folder(const fs::path &folder) {
 }
 
 string get_resolution(const fs::path &folder) {
-    auto key = readSettings(home(folder), Setting::Resolution).value_or("");
+    auto key = readSettings(folder, Setting::Resolution).value_or("");
     key.erase(0, key.find_first_not_of(" \t\r\n"));
     key.erase(key.find_last_not_of(" \t\r\n") + 1);
     return std::find(modes.begin(), modes.end(), key) == modes.end() ? "desktop" : key;
@@ -228,12 +214,12 @@ string get_resolution(const fs::path &folder) {
 void set_resolution(const fs::path &folder, const string &key) {
     if (std::find(modes.begin(), modes.end(), key) == modes.end())
         throw runtime_error("Unsupported resolution.");
-    save(home(folder) / "resolution.txt", key + "\n");
+    save(folder, Setting::Resolution, key + "\n");
 }
 
 vector<Mod> catalog(const fs::path &folder) {
     auto root = home(folder);
-    auto text = readSettings(root, Setting::Enabled);
+    auto text = readSettings(folder, Setting::Enabled);
     if (text && text->rfind(header, 0) != 0)
         throw runtime_error("Unknown enabled.txt format.");
     auto enabled = [&](const string &name) {
@@ -276,7 +262,7 @@ vector<Mod> toggle(const fs::path &folder, const string &name) {
     for (auto &mod : mods)
         if (mod.enabled)
             text += mod.name + "\n";
-    save(root / "enabled.txt", text);
+    save(folder, Setting::Enabled, text);
     return mods;
 }
 

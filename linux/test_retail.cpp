@@ -23,6 +23,22 @@ template <class F> static void reject(F fn) {
 
 static void mods(const fs::path &game) {
     std::ofstream(game / "dfbhd.exe") << "stub";
+    assert(get_resolution(game) == "desktop");
+    assert(!fs::exists(game / "BHDMods"));
+    auto external = game / "external";
+    fs::create_directory(external);
+    std::ofstream(external / "resolution.txt") << "desktop";
+    fs::create_directory_symlink(external, game / "BHDMods");
+    reject([&] { get_resolution(game); });
+    reject([&] { set_resolution(game, "1920x1080"); });
+    fs::remove(game / "BHDMods");
+    fs::create_directory(game / "BHDMods");
+    auto link = game / "BHDMods" / "resolution.txt";
+    fs::create_symlink(external / "resolution.txt", link);
+    reject([&] { get_resolution(game); });
+    reject([&] { set_resolution(game, "1920x1080"); });
+    assert(fs::is_symlink(link) && fs::file_size(external / "resolution.txt") == 7);
+    fs::remove(link);
     auto root = mod_folder(game), config = root.parent_path() / "enabled.txt",
          files = root / "Desert" / "Files";
     auto saved = [&] {

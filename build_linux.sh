@@ -21,5 +21,6 @@ if [ "${1:-}" = --test ];then
     "$out/test_core"
     "$out/test_retail"
     dbus-run-session -- "$out/test_desktop"
+    sh linux/test_shortcuts.sh "$PWD/OpenBHD"
     sh linux/test_wine.sh "$PWD/OpenBHD"
 fi

@@ -1,4 +1,5 @@
 #include "desktop.hpp"
+#include "directory.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <charconv>
@@ -381,26 +382,6 @@ std::string quote(const std::string &path) {
     }
     return out + "\"";
 }
-void publish(const fs::path &file, const std::string &contents) {
-    fs::create_directories(file.parent_path());
-    std::string name = file.string() + ".XXXXXX";
-    int fd = mkstemp(name.data());
-    if (fd < 0)
-        throw std::runtime_error("Cannot create desktop shortcut");
-    size_t pos = 0;
-    while (pos < contents.size()) {
-        auto n = write(fd, contents.data() + pos, contents.size() - pos);
-        if (n < 0 && errno == EINTR)
-            continue;
-        if (n <= 0)
-            break;
-        pos += size_t(n);
-    }
-    if (close(fd) < 0 || pos != contents.size() || rename(name.c_str(), file.c_str()) < 0) {
-        unlink(name.c_str());
-        throw std::runtime_error("Cannot write desktop shortcut");
-    }
-}
 } // namespace
 void installDesktop(bool remove) {
     fs::path root;
@@ -410,11 +391,17 @@ void installDesktop(bool remove) {
         root = fs::path(home) / ".local/share";
     else
         throw std::runtime_error("Cannot determine desktop application directory");
-    auto entry = root / "applications/org.openbhd.Launcher.desktop";
-    auto icon = root / "icons/hicolor/scalable/apps/openbhd.svg";
+    Directory data(root, !remove);
+    auto apps = data.child("applications", !remove);
+    auto icons = data.child("icons", !remove)
+                     .child("hicolor", !remove)
+                     .child("scalable", !remove)
+                     .child("apps", !remove);
+    constexpr char entry[] = "org.openbhd.Launcher.desktop";
+    constexpr char icon[] = "openbhd.svg";
     if (remove) {
-        fs::remove(entry);
-        fs::remove(icon);
+        apps.remove(entry);
+        icons.remove(icon);
     } else {
         auto exe = executable();
         auto launch = exe;
@@ -426,8 +413,8 @@ void installDesktop(bool remove) {
         std::string svg(std::istreambuf_iterator<char>(image), {});
         if (!image || svg.empty())
             throw std::runtime_error("Missing openbhd.svg");
-        publish(icon, svg);
-        publish(entry,
+        icons.publish(icon, svg);
+        apps.publish(entry,
                 "[Desktop Entry]\nType=Application\nName=OpenBHD\n"
                 "Comment=Play Black Hawk Down, build missions and host LAN games\nExec=" +
                     line +
@@ -435,7 +422,7 @@ void installDesktop(bool remove) {
                     "org.openbhd.Launcher\n");
     }
     // Only retire entries written by the legacy Python installer.
-    int appdir = open((root / "applications").c_str(), O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY);
+    int appdir = apps.get();
     if (appdir < 0)
         return;
     constexpr char legacy[] = "openbhd.desktop";
@@ -454,6 +441,5 @@ void installDesktop(bool remove) {
         }
         close(old);
     }
-    close(appdir);
 }
 } // namespace ob
