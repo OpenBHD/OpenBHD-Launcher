@@ -23,6 +23,7 @@ class Linux(TestCase):
                 self.assertTrue((root/"applications/openbhd.desktop").is_file())
                 install_desktop.register(True)
                 window = ui.Launcher(app, root)
+                self.assertIsNotNone(window.get_icon(), "Install librsvg2-common for SVG icons")
                 window.restore()
                 window.iconify()
                 window.restore()

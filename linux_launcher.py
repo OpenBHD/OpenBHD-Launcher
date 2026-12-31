@@ -90,7 +90,10 @@ def tray(window):
 class Launcher(Gtk.ApplicationWindow):
     def __init__(self, app, initial):
         super().__init__(title="OpenBHD", application=app)
-        self.set_icon_from_file(str(ICON))
+        try:
+            self.set_icon_from_file(str(ICON))
+        except GLib.Error:
+            self.set_icon_name("applications-games")
         self.set_default_size(610, -1)
         self.set_border_width(16)
         self.children_running = {}

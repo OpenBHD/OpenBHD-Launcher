@@ -11,7 +11,7 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 Install GTK 3 and PyGObject. On Ubuntu, run
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
+sudo apt install python3-gi gir1.2-gtk-3.0 librsvg2-common gir1.2-ayatanaappindicator3-0.1
 python3 launch.py
 ```
 
