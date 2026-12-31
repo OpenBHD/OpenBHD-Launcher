@@ -54,3 +54,9 @@ Run `python3 -B -m unittest test_launch` for the Linux bridge and `sh build.sh -
 ## Credits
 
 The helicopter drawing follows the [U.S. Army UH-60A three-view](https://commons.wikimedia.org/wiki/File:Sikorsky_UH-60A_Black_Hawk_3-view_line_drawing.png). The [MIT license](LICENSE) covers this project's code. Game content and third-party components retain their own licenses.
+
+## Borderless window helper
+
+For the original Land Warrior, Task Force Dagger or Black Hawk Down game, start one copy in windowed mode. Run `Borderless.exe` in a console. With Wine use `wine Borderless.exe` in the same prefix. Press Enter in the console to restore the original frame and placement.
+
+The helper recognizes visible windows belonging to `dflw.exe`, `dftfd.exe` or `dfbhd.exe`. It fits the existing window to its monitor. Select a matching aspect ratio in the game first. The helper cannot convert an exclusive fullscreen session or change an internal rendering resolution. Its automated test checks window styles and restoration using a disposable window. Individual game builds still need verification.

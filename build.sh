@@ -23,6 +23,7 @@ compile() {
         -DUNICODE -D_UNICODE -I . -Wl,--no-insert-timestamp,--dynamicbase,--high-entropy-va,--nxcompat \
         "$@" -lbcrypt -lcomdlg32 -lshell32 -lgdi32 -ladvapi32 -lws2_32
 }
+compile "$src/borderless.cpp" -o "$out/Borderless.exe"
 compile -municode -mwindows "$src/launcher.cpp" resources.o -o OpenBHD.exe
 if [ "${1:-}" = "--test" ]; then
     # Resource tests only use a signature marker, never execute the fixtures.
@@ -35,5 +36,6 @@ if [ "${1:-}" = "--test" ]; then
     x86_64-w64-mingw32-windres -DRENDERER "$src/launcher.rc" -I . -O coff -o fixture.o
     compile "$src/test.cpp" fixture.o -o test.exe
     wine test.exe
+    wine Borderless.exe --test
 fi
-cp OpenBHD.exe "$root/OpenBHD.exe"
+cp OpenBHD.exe Borderless.exe "$root/"
