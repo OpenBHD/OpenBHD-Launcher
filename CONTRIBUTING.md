@@ -1,6 +1,18 @@
 # Contributing to OpenBHD Launcher
 
-Start a branch from `master`. Pick one issue and describe how to reproduce it. Include the operating system, display backend and client type. Native OpenBHD and the original game have separate launch commands.
+## Pick an issue
+
+Check [open issues](https://github.com/OpenBHD/OpenBHD-Launcher/issues) and [pull requests](https://github.com/OpenBHD/OpenBHD-Launcher/pulls) for related work. Comment on the issue before starting so others can coordinate. If nothing matches, [open a report](https://github.com/OpenBHD/OpenBHD-Launcher/issues/new/choose). Report security problems privately through [security advisories](https://github.com/OpenBHD/OpenBHD-Launcher/security/advisories/new).
+
+## Submit a change
+
+1. Create a branch from the latest `master` in your fork. Include the issue number in the branch name.
+2. Keep the change focused. Record the operating system, display backend, package and launch target where relevant.
+3. Open a pull request against `master`. Include the checks you ran and anything you could not verify. Use `Closes #123` for a complete fix or `Refs #123` for partial progress. Replace 123 with the issue number.
+
+## Project checks
+
+Pick one issue and describe how to reproduce it. Include the operating system, display backend and client type. Native OpenBHD and the original game have separate launch commands.
 
 ## Where to start
 
