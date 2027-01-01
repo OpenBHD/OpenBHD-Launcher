@@ -25,10 +25,12 @@ void check(const path &zip, const path &stage) {
             insist((fs::status(dest).permissions() & fs::perms::owner_exec) != fs::perms::none,
                    "Missing executable bit.");
     };
-    if (name == "BHD-Editor") {
-        require("editor/editor.py");
+    if (name == "OpenBHD-Editor") {
+        require(linuxBuild ? "dist/OpenBHD-Editor" : "dist/OpenBHD-Editor.exe", true);
+        require(linuxBuild ? "LICENSE" : "dist/SDL3.dll");
+    } else if (name == "OpenBHD") {
         require(linuxBuild ? "dist/native/BHD64" : "dist/native/BHD64.exe", true);
-        require(linuxBuild ? "dist/tools/mission_check" : "dist/tools/mission_check.exe", true);
+        require(linuxBuild ? "dist/native/finishes.bin" : "dist/native/SDL3.dll");
     } else if (name == "OpenBHD-Launcher") {
         require("OpenBHD.exe");
         require("Borderless.exe");

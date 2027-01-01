@@ -21,15 +21,15 @@ A Linux and Windows launcher for *Delta Force: Black Hawk Down*, *Team Sabre* an
 
 1. Install [GitHub CLI](https://cli.github.com/) with support for [release signatures](https://cli.github.com/manual/gh_release_verify-asset) and [build provenance](https://cli.github.com/manual/gh_attestation_verify). Use the standard Windows installation in Program Files or install `gh` in `/usr/bin` or `/usr/local/bin`.
 2. Run `gh auth login` for github.com. The launcher uses your CLI login. Environment tokens and custom GitHub hosts are ignored.
-3. Open **Updates** and select **Launcher**, **Game and editor** or **Dedicated server**. Restart the launcher after updating it. Choose **Reinstall latest release** to repair a damaged copy.
+3. Open **Updates** and select **Launcher**, **Game**, **Mission editor** or **Dedicated server**. Restart the launcher after updating it. Choose **Reinstall latest release** to repair a damaged copy.
 
 Updates run only on request. Each component needs a stable, immutable GitHub release for your platform. Nightly builds and prereleases are excluded. If there is no eligible release yet, follow the build instructions below.
 
 The launcher verifies the ZIP against the signed release and the exact repository, workflow, tag and commit. Each verified installation gets a new folder in `%LOCALAPPDATA%\OpenBHD\releases` on Windows or `$XDG_DATA_HOME/openbhd/releases` on Linux, normally `~/.local/share/openbhd/releases`. Failed updates leave the previous version active. Older files remain available until you remove them.
 
-The original shortcut loads the newest installed launcher. Run the original binary with `--original-launcher` to skip that step. Explicit `OPENBHD_ROOT` and `OPENBHD_SERVER` paths take priority over managed installations. Server bans and reports remain in `~/.openbhd-server`.
+The original shortcut loads the newest installed launcher. Run the original binary with `--original-launcher` to skip that step. Explicit `OPENBHD_ROOT`, `OPENBHD_EDITOR` and `OPENBHD_SERVER` paths take priority over managed installations. Server bans and reports remain in `~/.openbhd-server`.
 
-The game still needs an owned installation. The editor and server console require Python 3.10 or newer. The server console also needs Tk. The Linux client requires SDL 3.2 or newer. Use Flatpak to update the sandboxed launcher and install companions outside the sandbox. The in-app updater does not replace system packages, AppImages or Flatpaks.
+The game still needs an owned installation. The server console requires Python 3.10 or newer with Tk. The Linux client requires SDL 3.2 or newer. Use Flatpak to update the sandboxed launcher and install companions outside the sandbox. The in-app updater does not replace system packages, AppImages or Flatpaks.
 
 ## Docker and nightly builds
 
@@ -99,21 +99,22 @@ BHD_DXVK="$PWD/../OpenBHD-Renderer/dist" CXX=x86_64-w64-mingw32-g++-posix sh bui
 
 ## Start
 
-On Windows, open `OpenBHD.exe`. Use **Hide to tray** to keep it in the notification area. Restore it from the tray menu or launch it again. The separate editor and server console still require their own Python 3 installations. For retail mods on Linux, build the Windows launcher and run `./OpenBHD --wine`. Select the original `dfbhd.exe` with **Browse**.
+On Windows, open `OpenBHD.exe`. Use **Hide to tray** to keep it in the notification area. Restore it from the tray menu or launch it again. The editor runs as a native executable. For retail mods on Linux, build the Windows launcher and run `./OpenBHD --wine`. Select the original `dfbhd.exe` with **Browse**.
 
 For development builds without managed updates, keep the following checkouts next to each other. Each companion needs its own build and dependencies.
 
 | Folder | Purpose |
 | --- | --- |
 | OpenBHD-Launcher | Native launcher binaries and menu artwork |
-| [OpenBHD](https://github.com/OpenBHD/OpenBHD) | Classic and enhanced 64-bit client, mission editor |
+| [OpenBHD](https://github.com/OpenBHD/OpenBHD) | Classic and enhanced 64-bit client |
+| [OpenBHD-Editor](https://github.com/OpenBHD/OpenBHD-Editor) | Native mission editor |
 | [OpenBHD-Server](https://github.com/OpenBHD/OpenBHD-Server) | Dedicated server and administration console |
 
-For other layouts, set `OPENBHD_ROOT` and `OPENBHD_SERVER` to the absolute paths of the respective checkouts. Windows users can set `OPENBHD_PY` to the full path of a trusted Python executable.
+For other layouts, set `OPENBHD_ROOT`, `OPENBHD_EDITOR` and `OPENBHD_SERVER` to the absolute paths of the respective checkouts. Windows users can set `OPENBHD_PY` to the full path of a trusted Python executable.
 
-**Play Classic** and **Play Enhanced** start the 64-bit client. The optional Wine wrapper prefers an executable `OpenBHD/dist/native/BHD64` for both play buttons and editor playtests. If that file is absent or lacks execute permission, it uses `BHD64.exe` with Wine. The native Linux interface requires the Linux client for gameplay.
+**Play Classic** and **Play Enhanced** start the 64-bit client. The optional Wine wrapper prefers an executable `OpenBHD/dist/native/BHD64` for both play buttons. If that file is absent or lacks execute permission, it uses `BHD64.exe` with Wine. The native Linux interface requires the Linux client for gameplay.
 
-**Mission Editor** opens the local editor. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
+**Mission Editor** opens the selected mission on Linux. Windows and Wine open BH01. **Dedicated Server** opens the console with your selected installation. Configure and start hosting from there.
 
 ## Retail game
 

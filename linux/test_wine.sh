@@ -6,9 +6,9 @@ trap 'rm -rf "$out"' EXIT
 cp "$1" "$out/launcher"
 cd "$out"
 export PATH="$out:$PATH" OPENBHD_ROOT="$out/engine" OPENBHD_SERVER="$out/server"
-export FIXTURE="$out"
-mkdir -p 'Game Folder' engine/dist/native engine/editor server
-touch OpenBHD.exe engine/editor/editor.py server/server.py
+export FIXTURE="$out" OPENBHD_EDITOR="$out/tools"
+mkdir -p 'Game Folder' engine/dist/native tools/dist server
+touch OpenBHD.exe server/server.py
 cat >winepath <<'END'
 #!/bin/sh
 case $1 in
@@ -88,15 +88,17 @@ if test "$1" = "$FIXTURE/server/server.py"; then
         touch "$FIXTURE/dedicated"
     fi
 else
-    test "$1" = "$FIXTURE/engine/editor/editor.py"
-    test "$2" = "$FIXTURE/Game Folder"
-    if test "$#" = 2;then touch "$FIXTURE/editor";else
-        test "$3" = --client
-        test "$4" = "$FIXTURE/engine/dist/native/BHD64"
-        touch "$FIXTURE/editor_client"
-    fi
+    exit 7
 fi
 END
+cat >tools/dist/OpenBHD-Editor <<'END'
+#!/bin/sh
+set -eu
+test "$1" = "$FIXTURE/Game Folder"
+test "$2" = BH01
+if test -f "$FIXTURE/editor";then touch "$FIXTURE/editor_client";else touch "$FIXTURE/editor";fi
+END
+chmod +x tools/dist/OpenBHD-Editor
 cat >engine/dist/native/BHD64 <<'END'
 #!/bin/sh
 set -eu

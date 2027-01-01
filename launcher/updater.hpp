@@ -8,13 +8,13 @@ inline void updateMenu() {
         return;
     try {
         AppendMenuW(menu, MF_STRING | MF_DISABLED, 0, L"Install or update from GitHub");
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             auto product = updates::Product(i);
             auto caption = updates::wide(updates::label(product));
             AppendMenuW(menu, MF_STRING, i + 1, caption.c_str());
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, 4, L"Reinstall current release...");
+        AppendMenuW(menu, MF_STRING, 5, L"Reinstall current release...");
     } catch (...) {
         DestroyMenu(menu);
         setStatus(L"Check permissions and links in the OpenBHD releases folder.", true);
@@ -25,18 +25,18 @@ inline void updateMenu() {
     int id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_LEFTALIGN, box.left, box.top, 0,
                             window, nullptr);
     DestroyMenu(menu);
-    bool reinstall = id == 4;
+    bool reinstall = id == 5;
     if (reinstall) {
         menu = CreatePopupMenu();
         if (!menu)
             return;
-        for (int i = 0; i < 3; ++i)
+        for (int i = 0; i < 4; ++i)
             AppendMenuW(menu, MF_STRING, i + 1, updates::wide(updates::packages[i].label).c_str());
         id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_LEFTALIGN, box.left, box.top, 0,
                             window, nullptr);
         DestroyMenu(menu);
     }
-    if (id < 1 || id > 3)
+    if (id < 1 || id > 4)
         return;
     auto target = updates::Product(id - 1);
     if (reinstall && MessageBoxW(window, L"Install a fresh copy of the latest verified release?",

@@ -101,14 +101,20 @@ Args command(const string &action, const Config &c) {
     auto game = c.folder();
     if (action == "server")
         return {"python3", project(true) / "server.py", "--game", game};
+    if (action == "editor") {
+        fs::path root = env("OPENBHD_EDITOR");
+        if (root.empty()) {
+            root = updates::installed(updates::MissionEditor).location;
+            if (root.empty())
+                root = here().parent_path() / "OpenBHD-Editor";
+        }
+        auto editor = root / "dist/OpenBHD-Editor";
+        if (!root.is_absolute() || !fs::is_regular_file(editor) || access(editor.c_str(), X_OK))
+            throw runtime_error("Mission editor missing. Check OPENBHD_EDITOR.");
+        return {editor, game, missions.at(c.mission).code};
+    }
     auto bin = project() / "dist/native/BHD64";
     bool installed = fs::is_regular_file(bin) && !access(bin.c_str(), X_OK);
-    if (action == "editor") {
-        Args args = {"python3", project() / "editor/editor.py", game};
-        if (installed)
-            args.insert(args.end(), {"--client", bin.string()});
-        return args;
-    }
     if (!installed)
         throw runtime_error("Linux client missing. Check OPENBHD_ROOT.");
     if (action == "join") {

@@ -202,7 +202,8 @@ struct Archive {
             ordinary(dest, false);
 #ifndef _WIN32
             bool executable = (mode & 0111) || relative == "OpenBHD" ||
-                              relative == "dist/native/BHD64" || relative == "dist/openbhd-host";
+                              relative == "dist/native/BHD64" || relative == "dist/openbhd-host" ||
+                              relative == "dist/OpenBHD-Editor";
             insist(chmod(dest.c_str(), executable ? 0700 : 0600) == 0);
 #endif
         }

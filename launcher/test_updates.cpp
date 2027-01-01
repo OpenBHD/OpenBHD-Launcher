@@ -111,7 +111,7 @@ static void test(const path &dir) {
     current.tag = OPENBHD_VERSION;
     install(Launcher, false, home, {}, current);
     assert(current.calls == 1 && installed(Launcher, home).location.empty());
-    for (auto product : {Launcher, Engine, Server}) {
+    for (auto product : {Launcher, Engine, Server, MissionEditor}) {
         auto doUpdate = [&](Fixture &fixture, bool repair = false) {
             fixture.calls = 0;
             return install(product, repair, home, dir / "game", fixture);
@@ -156,21 +156,25 @@ static void test(const path &dir) {
         bad.archive = std::move(data);
         fails([&] { install(Engine, false, home, {}, Fixture(bad)); });
         assert(installed(Engine, home).tag == "v1.2.4");
-        for (const auto &e : fs::directory_iterator(home / "BHD-Editor"))
+        for (const auto &e : fs::directory_iterator(home / "OpenBHD"))
             assert(e.path().filename().string().front() == 'v');
     };
     const auto good = bad.archive;
-    string prefix = "BHD-Editor/";
+    string prefix = "OpenBHD/";
     Args required{prefix + packages[Engine].program, prefix + packages[Engine].companion};
     reject(zip({required[0]}));
     reject(zip(required, true));
     for (const auto *entry :
          {"../bad", "a/../../../out", "/tmp/f", "C:/f", "a\\b", "A:stream", "con.txt", "nul", "COM1.txt",
-          "dir/", "a//b", "foo.", "x ", ".", "..", "EDITOR/EDITOR.PY"}) {
+          "dir/", "a//b", "foo.", "x ", ".", ".."}) {
         auto names = required;
         names.emplace_back(prefix + entry);
         reject(zip(names));
     }
+    auto duplicate = required;
+    duplicate.push_back(required.front());
+    duplicate.back()[prefix.size()] = 'D';
+    reject(zip(duplicate));
     auto wrong = required;
     wrong.push_back("other/file");
     reject(zip(wrong));

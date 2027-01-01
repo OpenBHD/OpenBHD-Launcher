@@ -195,8 +195,8 @@ void App::choose() {
     popup.clear();
     dirty = true;
     if (id == "updates" || id == "repair") {
-        if (choice == 3) {
-            drop("repair", {"Launcher", "Game and editor", "Dedicated server"}, "");
+        if (choice == 4) {
+            drop("repair", {"Launcher", "Game", "Dedicated server", "Mission editor"}, "");
             return;
         }
         auto product = updates::Product(choice);
@@ -270,7 +270,8 @@ void App::act(string id) {
         }
         if (id == "updates") {
             drop("updates", {updates::label(updates::Launcher), updates::label(updates::Engine),
-                             updates::label(updates::Server), "Reinstall latest release..."}, "");
+                             updates::label(updates::Server), updates::label(updates::MissionEditor),
+                             "Reinstall latest release..."}, "");
             return;
         }
         if (id == "docs") {

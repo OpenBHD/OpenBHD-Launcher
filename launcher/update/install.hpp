@@ -7,7 +7,7 @@
 #define OPENBHD_VERSION "v0.1.0"
 #endif
 namespace updates {
-enum Product { Launcher, Engine, Server };
+enum Product { Launcher, Engine, Server, MissionEditor };
 struct Package {
     const char *label, *repo, *root, *workflow, *program, *companion;
     string asset() const {
@@ -22,16 +22,20 @@ inline constexpr Package packages[] = {
 #ifdef _WIN32
     {"Launcher", "OpenBHD/OpenBHD-Launcher", "OpenBHD-Launcher", "nightly.yml", "OpenBHD.exe",
      "Borderless.exe"},
-    {"Game and editor", "OpenBHD/OpenBHD", "BHD-Editor", "build.yml", "dist/native/BHD64.exe",
-     "editor/editor.py"},
+    {"Game", "OpenBHD/OpenBHD", "OpenBHD", "build.yml", "dist/native/BHD64.exe",
+     "dist/native/SDL3.dll"},
     {"Dedicated server", "OpenBHD/OpenBHD-Server", "OpenBHD-Server", "nightly.yml",
      "dist/openbhd-host.exe", "server.py"},
+    {"Mission editor", "OpenBHD/OpenBHD-Editor", "OpenBHD-Editor", "build.yml",
+     "dist/OpenBHD-Editor.exe", "dist/SDL3.dll"},
 #else
     {"Launcher", "OpenBHD/OpenBHD-Launcher", "OpenBHD-Launcher", "nightly.yml", "OpenBHD", "menu.png"},
-    {"Game and editor", "OpenBHD/OpenBHD", "BHD-Editor", "build.yml", "dist/native/BHD64",
-     "editor/editor.py"},
+    {"Game", "OpenBHD/OpenBHD", "OpenBHD", "build.yml", "dist/native/BHD64",
+     "dist/native/finishes.bin"},
     {"Dedicated server", "OpenBHD/OpenBHD-Server", "OpenBHD-Server", "nightly.yml", "dist/openbhd-host",
      "server.py"},
+    {"Mission editor", "OpenBHD/OpenBHD-Editor", "OpenBHD-Editor", "build.yml",
+     "dist/OpenBHD-Editor", "LICENSE"},
 #endif
 };
 

@@ -8,7 +8,15 @@ inline path setting(const wchar_t *key) {
     auto n = GetEnvironmentVariableW(key, value, 32768);
     return n && n < 32768 && path(value).is_absolute() ? path(value) : path{};
 }
-inline path companion(bool server) {
+inline path companion(bool server, bool editor) {
+    if (editor) {
+        path configured = setting(L"OPENBHD_EDITOR");
+        if (!configured.empty())
+            return configured;
+        auto managed = updates::installed(updates::MissionEditor);
+        return managed.location.empty() ? self.parent_path().parent_path() / L"OpenBHD-Editor"
+                                        : managed.location;
+    }
     path configured = setting(server ? L"OPENBHD_SERVER" : L"OPENBHD_ROOT");
     if (!configured.empty())
         return configured;
@@ -36,7 +44,7 @@ inline void start(int id) {
         if (!server)
             check(hasGame,
                   L"Select the original dfbhd.exe first.");
-        auto root = companion(server);
+        auto root = companion(server, id == Editor);
         auto bridge = setting(L"OPENBHD_BRIDGE");
         bool play = id == Classic || id == Enhanced;
         // Only route a game request to Linux when the wrapper has found
@@ -58,8 +66,12 @@ inline void start(int id) {
             check(existsFile(exe), L"Build the client first. Expected " + exe.wstring());
             process(exe, (id == Enhanced ? L"--enhanced \"" : L"\"") + game.wstring() + L"\"",
                     exe.parent_path());
+        } else if (id == Editor) {
+            auto exe = root / L"dist/OpenBHD-Editor.exe";
+            check(existsFile(exe), L"Mission editor missing. Expected " + exe.wstring());
+            process(exe, L"\"" + game.wstring() + L"\" BH01", exe.parent_path());
         } else {
-            auto script = root / (server ? L"server.py" : L"editor/editor.py");
+            auto script = root / L"server.py";
             check(existsFile(script), L"Companion missing. Expected " + script.wstring());
             auto py = setting(L"OPENBHD_PY");
             if (py.empty()) {
